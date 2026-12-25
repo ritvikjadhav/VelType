@@ -37,19 +37,30 @@
       <div class="r-opt"><span>Words</span><div class="r-seg" data-key="length"><button type="button" data-v="15" aria-pressed="false">15</button><button type="button" data-v="30" aria-pressed="true">30</button><button type="button" data-v="50" aria-pressed="false">50</button></div></div>
       <button type="button" class="main" id="start">Start race</button></div>
     <div class="r-sheet r-lobby" id="lobby" hidden><h2>Race your friends</h2>
-      <p id="lobbyNote">Online play isn’t connected yet. This is a preview of the lobby.</p>
-      <div id="entry"><button type="button" class="main" id="create">Preview a room</button>
-        <div class="r-row"><input maxlength="6" placeholder="Room code" aria-label="Room code" disabled><button type="button" disabled>Join</button></div></div>
-      <div id="room" hidden><span class="r-code">SAMPLE</span>
-        <ul class="r-seats"><li style="--c:#2064d0"><b>You</b><small id="mySeat">Host</small></li><li class="open"><b>Open seat</b><small>Waiting</small></li><li class="open"><b>Open seat</b><small>Waiting</small></li><li class="open"><b>Open seat</b><small>Waiting</small></li></ul>
+      <p id="lobbyNote" aria-live="polite">Create a room or join with a code.</p>
+      <div id="entry"><div class="r-row"><input id="nick" maxlength="10" placeholder="Your nickname" aria-label="Your nickname"></div>
+        <button type="button" class="main" id="create">Create room</button>
+        <div class="r-row"><input id="codeIn" maxlength="6" placeholder="Room code" aria-label="Room code" autocapitalize="characters"><button type="button" id="join">Join</button></div></div>
+      <div id="room" hidden><span class="r-code" id="code"></span><button type="button" id="copy">Copy invite link</button>
+        <ul class="r-seats" id="seats"></ul>
         <button type="button" class="main" id="ready" aria-pressed="false">I’m ready</button>
-        <button type="button" disabled>Start needs 2 racers</button><button type="button" id="leave">Leave room</button></div></div>
+        <button type="button" class="main" id="startMp" hidden>Start race</button><button type="button" id="leave">Leave room</button></div></div>
     <div class="r-sheet" id="over" hidden><h2 id="title"></h2><p id="summary"></p><button type="button" class="main" id="again">Race again</button></div>
   </div>
   <div class="r-type"><div class="r-words" id="words">Your text appears here when the race starts.</div>
     <input id="typing" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the highlighted word" placeholder="Type the highlighted word"></div>
 </section>
 </main>
+<section class="section workflow"><div class="section-heading"><h2>How the <em>race works.</em></h2><p>Accuracy keeps you moving. A wrong letter gives no distance.</p></div><div class="workflow-grid"><article class="workflow-card"><span class="workflow-index">01</span><h3>Type</h3><p>Each correct letter moves your car forward.</p></article><article class="workflow-card"><span class="workflow-index">02</span><h3>Boost</h3><p>Finish a word to fire the exhaust. Five in a row keeps it burning.</p></article><article class="workflow-card"><span class="workflow-index">03</span><h3>Win</h3><p>Cross the checkered flag first and beat your best WPM.</p></article></div></section>
+<section class="section r-cta"><div class="section-heading"><h2>Ready to build <em>real speed?</em></h2><a href="test.html" class="button button-primary">Take a Typing Test <span>→</span></a></div></section>
+<footer class="footer">
+  <div class="footer-brand"><p>Flow Into Speed</p></div>
+  <div class="footer-socials">
+    <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5"/></svg></a>
+    <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 22v-8h3l.5-4H14V8c0-1 .4-2 2-2h2V2.3A22 22 0 0 0 15 2c-3 0-5 1.8-5 5v3H7v4h3v8z"/></svg></a>
+  </div>
+  <p class="footer-copy">© 2026 All rights reserved.</p>
+</footer>
 </div>
 <script src="js/main.js"></script>
 <script type="module" src="js/race.js"></script>
