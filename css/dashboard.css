@@ -58,11 +58,18 @@
         transform .25s var(--ease),
         background .2s ease,
         border-color .2s ease,
-        color .2s ease;
+        color .2s ease,
+        opacity .2s ease;
 }
 
 .dashboard-button:hover {
     transform: translateY(-2px);
+}
+
+.dashboard-button:focus-visible,
+.card-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
 }
 
 .button-primary {
@@ -265,9 +272,7 @@
     gap: 24px;
     padding: 22px 28px;
     border-top: 1px solid var(--border);
-    transition:
-        background-color 0.2s ease,
-        transform 0.2s ease;
+    transition: background-color .2s ease;
 }
 
 .history-item:first-child {
@@ -314,7 +319,6 @@
     }
 
     .history-item > div {
-        display: flex;
         flex-direction: column;
         align-items: flex-start;
         gap: 4px;
@@ -505,10 +509,6 @@
         width: 100%;
     }
 
-    .stats-grid {
-        grid-template-columns: 1fr 1fr;
-    }
-
     .stat-card {
         min-height: 115px;
         padding: 20px;
@@ -545,10 +545,6 @@
         margin-left: auto;
     }
 
-    .learning-content .dashboard-button {
-        width: 100%;
-    }
-
     .test-history,
     .empty-state {
         min-height: 230px;
@@ -567,7 +563,6 @@
     }
 
     .data-actions {
-        width: 100%;
         flex-direction: column;
     }
 
@@ -601,4 +596,17 @@
     .stat-card:last-child {
         border-bottom: 0;
     }
-       }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-button,
+    .card-link,
+    .history-item,
+    .progress-track span {
+        transition: none;
+    }
+
+    .dashboard-button:hover {
+        transform: none;
+    }
+}
