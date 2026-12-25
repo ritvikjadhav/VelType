@@ -70,7 +70,6 @@ body.dark {
     margin: 0 auto;
 }
 
-
 /* =========================================================
    LESSON INTRO
    ========================================================= */
@@ -143,7 +142,6 @@ body.dark {
     text-align: right;
 }
 
-
 /* =========================================================
    LESSON PROGRESS
    ========================================================= */
@@ -191,7 +189,6 @@ body.dark {
     transition: width .65s cubic-bezier(.22, 1, .36, 1);
 }
 
-
 /* =========================================================
    GENERAL LESSON CARD
    ========================================================= */
@@ -218,7 +215,6 @@ body.dark {
         color .3s ease,
         box-shadow .3s ease;
 }
-
 
 /* =========================================================
    CARD HEADER
@@ -251,7 +247,6 @@ body.dark {
     font: 500 10px "DM Mono", monospace;
 }
 
-
 /* =========================================================
    VISUAL GUIDE
    ========================================================= */
@@ -259,16 +254,6 @@ body.dark {
 .guide-content {
     padding: 30px;
 }
-
-.guide-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-
-    align-items: center;
-
-    gap: 32px;
-}
-
 
 /* =========================================================
    GUIDE TEXT
@@ -320,88 +305,13 @@ body.dark {
     font-weight: 700;
 }
 
-
 /* =========================================================
    GUIDE IMAGE
    ========================================================= */
 
-.guide-visual {
-    position: relative;
-
-    display: flex;
-
-    width: 100%;
-    min-width: 0;
-
-    align-items: center;
-    justify-content: center;
-
-    padding: 14px;
-
-    overflow: hidden;
-
-    border: 1px solid var(--lesson-line);
-    border-radius: 20px;
-
-    background: var(--lesson-soft);
-
-    transition:
-        transform .35s ease,
-        border-color .35s ease,
-        background-color .3s ease;
-}
-
-.guide-visual:hover {
-    transform: translateY(-2px);
-}
-
-.guide-image {
-    display: block;
-
-    width: 100%;
-    height: auto;
-
-    max-width: 100%;
-    max-height: none;
-
-    object-fit: contain;
-    object-position: center;
-
-    border-radius: 13px;
-}
-
-
 /* =========================================================
    GUIDE IMAGE FALLBACK
    ========================================================= */
-
-.guide-image-fallback {
-    display: grid;
-    gap: 8px;
-
-    max-width: 300px;
-    padding: 20px;
-
-    color: var(--lesson-muted);
-
-    text-align: center;
-}
-
-.guide-image-fallback strong {
-    display: block;
-
-    color: var(--lesson-text);
-
-    font-size: 18px;
-}
-
-.guide-image-fallback span {
-    color: var(--lesson-muted);
-
-    font-size: 12px;
-    line-height: 1.6;
-}
-
 
 /* =========================================================
    PRACTICE CARD
@@ -468,7 +378,6 @@ body.dark {
     transform: scale(1.15);
 }
 
-
 /* =========================================================
    LIVE STATS
    ========================================================= */
@@ -517,7 +426,6 @@ body.dark {
 .live-stats strong.updated {
     animation: statUpdate .25s ease;
 }
-
 
 /* =========================================================
    EXERCISE TABS
@@ -578,7 +486,6 @@ body.dark {
     background: var(--lesson-soft);
     color: var(--lesson-text);
 }
-
 
 /* =========================================================
    TYPING AREA
@@ -646,7 +553,6 @@ body.dark .typing-display:focus {
     box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .025);
 }
 
-
 /* =========================================================
    TYPING CHARACTERS
    ========================================================= */
@@ -707,7 +613,6 @@ body.dark .char.wrong {
 
     font: 500 10px "DM Mono", monospace;
 }
-
 
 /* =========================================================
    KEYBOARD
@@ -847,7 +752,6 @@ body.dark .char.wrong {
     animation: keyError .18s ease;
 }
 
-
 /* =========================================================
    PRACTICE ACTIONS
    ========================================================= */
@@ -868,7 +772,6 @@ body.dark .char.wrong {
 
     font: 500 10px "DM Mono", monospace;
 }
-
 
 /* =========================================================
    LESSON BUTTONS
@@ -909,7 +812,6 @@ body.dark .char.wrong {
     background: var(--lesson-text);
     color: var(--lesson-bg);
 }
-
 
 /* =========================================================
    COMPLETION
@@ -1017,7 +919,6 @@ body.dark .char.wrong {
     gap: 8px;
 }
 
-
 /* =========================================================
    LESSON NAVIGATION
    ========================================================= */
@@ -1109,7 +1010,6 @@ body.dark .char.wrong {
     color: var(--lesson-text);
 }
 
-
 /* =========================================================
    DARK MODE NAVIGATION
    ========================================================= */
@@ -1120,7 +1020,6 @@ body.dark .lesson-nav-button:visited {
     color: var(--lesson-text);
     border-color: var(--lesson-line);
 }
-
 
 /* =========================================================
    TABLET
@@ -1143,24 +1042,6 @@ body.dark .lesson-nav-button:visited {
         text-align: left;
     }
 
-    .guide-grid {
-        grid-template-columns: 1fr;
-    }
-
-    /*
-       On smaller screens the image gets its own full-width
-       section and preserves its original aspect ratio.
-    */
-
-    .guide-visual {
-        width: 100%;
-    }
-
-    .guide-image {
-        width: 100%;
-        height: auto;
-    }
-
     .lesson-navigation {
         grid-template-columns: 1fr 1fr;
     }
@@ -1169,7 +1050,6 @@ body.dark .lesson-nav-button:visited {
         display: none;
     }
 }
-
 
 /* =========================================================
    MOBILE
@@ -1214,7 +1094,6 @@ body.dark .lesson-nav-button:visited {
         gap: 12px;
     }
 
-
     /* -------------------------
        VISUAL GUIDE MOBILE
        ------------------------- */
@@ -1222,10 +1101,6 @@ body.dark .lesson-nav-button:visited {
     .guide-content {
         padding-top: 24px;
         padding-bottom: 24px;
-    }
-
-    .guide-grid {
-        gap: 24px;
     }
 
     .guide-copy p {
@@ -1239,30 +1114,6 @@ body.dark .lesson-nav-button:visited {
     .guide-list li {
         font-size: 13px;
     }
-
-    .guide-visual {
-        padding: 8px;
-
-        border-radius: 17px;
-    }
-
-    /*
-       Critical mobile image fix.
-       The full image is displayed without cropping or zooming.
-    */
-
-    .guide-image {
-        display: block;
-
-        width: 100%;
-        height: auto;
-
-        max-width: 100%;
-        max-height: none;
-
-        object-fit: contain;
-    }
-
 
     /* -------------------------
        LIVE STATS
@@ -1287,7 +1138,6 @@ body.dark .lesson-nav-button:visited {
         border-bottom: 0;
     }
 
-
     /* -------------------------
        TYPING
        ------------------------- */
@@ -1300,7 +1150,6 @@ body.dark .lesson-nav-button:visited {
         font-size: 17px;
         line-height: 2;
     }
-
 
     /* -------------------------
        COMPLETION
@@ -1327,7 +1176,6 @@ body.dark .lesson-nav-button:visited {
         width: 100%;
     }
 
-
     /* -------------------------
        PRACTICE ACTIONS
        ------------------------- */
@@ -1340,7 +1188,6 @@ body.dark .lesson-nav-button:visited {
     .practice-actions .button {
         width: 100%;
     }
-
 
     /* -------------------------
        KEYBOARD
@@ -1380,7 +1227,6 @@ body.dark .lesson-nav-button:visited {
         width: 43px;
     }
 
-
     /* -------------------------
        NAVIGATION
        ------------------------- */
@@ -1405,7 +1251,6 @@ body.dark .lesson-nav-button:visited {
         font-size: 8px;
     }
 }
-
 
 /* =========================================================
    VERY SMALL PHONES
@@ -1435,10 +1280,6 @@ body.dark .lesson-nav-button:visited {
         padding-left: 16px;
     }
 
-    .guide-visual {
-        padding: 5px;
-    }
-
     .key {
         min-width: 18px;
         height: 28px;
@@ -1458,6 +1299,14 @@ body.dark .lesson-nav-button:visited {
     }
 }
 
+/* Keyboard focus */
+.exercise-tab:focus-visible,
+.key:focus-visible,
+.lesson-nav-button:focus-visible,
+.lesson-breadcrumb a:focus-visible {
+    outline: 2px solid var(--lesson-text);
+    outline-offset: 3px;
+}
 
 /* =========================================================
    REDUCED MOTION
@@ -1467,14 +1316,11 @@ body.dark .lesson-nav-button:visited {
 
     .lesson-card,
     .lesson-navigation,
-    .guide-visual,
     .progress-track span,
     .exercise-tab,
     .typing-display,
-    .lesson-nav-button,
-    .lesson-card,
-    .lesson-navigation {
+    .lesson-nav-button {
         transition: none;
         animation: none;
     }
-    }
+}
