@@ -21,53 +21,34 @@
 </header>
 
 <main class="r">
-  <section class="r-head">
-    <div><span class="r-label">TYPING RACE</span><h1>Find your <em>gear.</em></h1></div>
-    <p>Every correct letter drives you forward.</p>
-  </section>
-
-  <div class="r-bar">
-    <div class="r-set" data-key="mode"><span class="r-label">MODE</span><button type="button" data-v="solo" aria-pressed="true">Solo</button><button type="button" data-v="multi" aria-pressed="false">Multiplayer</button></div>
-    <div class="r-set" data-key="level"><span class="r-label">RIVALS</span><button type="button" data-v="0" aria-pressed="false">Rookie</button><button type="button" data-v="1" aria-pressed="true">Club</button><button type="button" data-v="2" aria-pressed="false">Pro</button></div>
-    <div class="r-set" data-key="length"><span class="r-label">WORDS</span><button type="button" data-v="15" aria-pressed="false">15</button><button type="button" data-v="30" aria-pressed="true">30</button><button type="button" data-v="50" aria-pressed="false">50</button></div>
+<section class="r-head"><h1>Race to the <em>Finish!</em></h1><p>Type fast, stay accurate, win the race.</p></section>
+<div class="r-seg r-mode" data-key="mode"><button type="button" data-v="solo" aria-pressed="true">Solo race</button><button type="button" data-v="multi" aria-pressed="false">Multiplayer</button></div>
+<section class="r-game" id="game">
+  <div class="r-top"><span class="r-state"><span id="status">On the grid</span> <small id="gfx">2D</small></span>
+    <div class="r-tools"><button type="button" id="pause" disabled>Pause</button><button type="button" id="restart">Restart</button><button type="button" id="full">Full screen</button></div></div>
+  <div class="r-view">
+    <canvas id="road3d" aria-label="Race track" hidden></canvas>
+    <div class="r-hud"><div><b id="pos">–</b><small>Position</small></div><div><b id="wpm">0</b><small>WPM</small></div><div><b id="acc">100%</b><small>Accuracy</small></div><div><b id="time">0:00.0</b><small>Time</small></div></div>
+    <div class="r-progress"><i id="progress"></i></div>
+    <div class="r-count" id="count" aria-live="assertive" hidden></div>
+    <div class="r-sheet r-lobby" id="menu"><h2>Race lobby</h2>
+      <ul class="r-seats"><li style="--c:#2064d0"><b>You</b><small>Ready</small></li><li style="--c:#c87945"><b>Nova</b><small data-bot="0"></small></li><li style="--c:#4f7391"><b>Kite</b><small data-bot="1"></small></li><li style="--c:#8c5a7d"><b>Sable</b><small data-bot="2"></small></li></ul>
+      <div class="r-opt"><span>Rivals</span><div class="r-seg" data-key="level"><button type="button" data-v="0" aria-pressed="false">Rookie</button><button type="button" data-v="1" aria-pressed="true">Club</button><button type="button" data-v="2" aria-pressed="false">Pro</button></div></div>
+      <div class="r-opt"><span>Words</span><div class="r-seg" data-key="length"><button type="button" data-v="15" aria-pressed="false">15</button><button type="button" data-v="30" aria-pressed="true">30</button><button type="button" data-v="50" aria-pressed="false">50</button></div></div>
+      <button type="button" class="main" id="start">Start race</button></div>
+    <div class="r-sheet r-lobby" id="lobby" hidden><h2>Race your friends</h2>
+      <p id="lobbyNote">Online play isn’t connected yet. This is a preview of the lobby.</p>
+      <div id="entry"><button type="button" class="main" id="create">Preview a room</button>
+        <div class="r-row"><input maxlength="6" placeholder="Room code" aria-label="Room code" disabled><button type="button" disabled>Join</button></div></div>
+      <div id="room" hidden><span class="r-code">SAMPLE</span>
+        <ul class="r-seats"><li style="--c:#2064d0"><b>You</b><small id="mySeat">Host</small></li><li class="open"><b>Open seat</b><small>Waiting</small></li><li class="open"><b>Open seat</b><small>Waiting</small></li><li class="open"><b>Open seat</b><small>Waiting</small></li></ul>
+        <button type="button" class="main" id="ready" aria-pressed="false">I’m ready</button>
+        <button type="button" disabled>Start needs 2 racers</button><button type="button" id="leave">Leave room</button></div></div>
+    <div class="r-sheet" id="over" hidden><h2 id="title"></h2><p id="summary"></p><button type="button" class="main" id="again">Race again</button></div>
   </div>
-
-  <div class="r-grid">
-    <section class="r-game" id="game">
-      <div class="r-top"><span class="r-label"><span id="status">ON THE GRID</span> · <span id="gfx">2D</span></span><div><button type="button" id="pause" disabled>Pause</button><button type="button" id="restart">Restart</button><button type="button" id="full">Full screen</button></div></div>
-      <div class="r-view">
-        <canvas id="road" aria-label="Race track"></canvas>
-        <canvas id="road3d" aria-hidden="true" hidden></canvas>
-        <div class="r-hud">
-          <div class="r-chip"><div><b id="pos">–</b><small>Position</small></div></div>
-          <div class="r-chip"><div><b id="wpm">0</b><small>WPM</small></div><div><b id="acc">100%</b><small>Accuracy</small></div><div><b id="time">0:00.0</b><small>Time</small></div></div>
-        </div>
-        <div class="r-count" id="count" aria-live="assertive" hidden></div>
-        <div class="r-sheet" id="menu"><h2>Ready to race?</h2><p>Type each word to accelerate. No space needed. Press Esc to pause.</p><button type="button" class="main" id="start">Start race →</button></div>
-        <div class="r-sheet" id="lobby" hidden>
-          <span class="r-label">MULTIPLAYER PREVIEW</span>
-          <h2>Race your friends</h2>
-          <p id="lobbyNote">Online play is not connected yet. You can look around the lobby.</p>
-          <div id="entry" class="r-set">
-            <button type="button" class="main" id="create">Preview a room →</button>
-            <div class="r-row"><input maxlength="6" placeholder="CODE" aria-label="Room code" disabled><button type="button" disabled>Join</button></div>
-          </div>
-          <div id="room" hidden>
-            <span class="r-code">SAMPLE</span>
-            <button type="button" id="ready" aria-pressed="false">I’m ready</button>
-            <button type="button" class="main" disabled>Start needs 2 racers</button>
-            <button type="button" id="leave">Leave room</button>
-          </div>
-        </div>
-        <div class="r-sheet" id="over" hidden><span class="r-label">FINISH</span><h2 id="title"></h2><p id="summary"></p><button type="button" class="main" id="again">Race again →</button></div>
-      </div>
-      <div class="r-type">
-        <div class="r-words" id="words">Your text appears here when the race starts.</div>
-        <input id="typing" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the highlighted word" placeholder="Type the highlighted word">
-      </div>
-    </section>
-    <aside class="r-side"><span class="r-label" id="sideTitle">LIVE STANDINGS</span><ol id="board"></ol></aside>
-  </div>
+  <div class="r-type"><div class="r-words" id="words">Your text appears here when the race starts.</div>
+    <input id="typing" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the highlighted word" placeholder="Type the highlighted word"></div>
+</section>
 </main>
 </div>
 <script src="js/main.js"></script>
