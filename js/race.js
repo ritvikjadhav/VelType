@@ -258,7 +258,7 @@ let last = 0, road3d = null;
 const view = $("road3d");
 function use2D(error) { console.warn("3D unavailable, using 2D", error); road3d = null; view.hidden = true; $("gfx").textContent = "2D"; }
 view.addEventListener("webglcontextlost", () => use2D("context lost"));
-import("./race3d.js").then(m => { view.hidden = false; road3d = m.default(view); $("gfx").textContent = "3D"; }).catch(use2D);
+import("./road3d.js").then(m => { view.hidden = false; road3d = m.default(view); $("gfx").textContent = "3D"; }).catch(use2D);
 reset();
 requestAnimationFrame(function loop(now) {
   const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
