@@ -1,332 +1,79 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#faf7ee">
-  <meta name="description" content="Race your typing speed in VelType Arcade.">
-  <title>VelType Race — Arcade Edition</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/race.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VelType Race: type to drive</title>
+<meta name="description" content="A 2.5D typing race. Type each word to drive your car.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/race.css">
 </head>
-
 <body>
+<div class="site-shell">
+<header class="navbar">
+  <a href="index.html" class="brand" aria-label="VelType home"><span class="brand-mark">V</span><span>VelType</span></a>
+  <nav class="nav-links" aria-label="Main navigation">
+    <a href="test.html">Typing Test</a><a href="learn.html">Learn</a><a href="race.html" aria-current="page">Race</a><a href="dashboard.html">Dashboard</a>
+  </nav>
+  <div class="nav-actions"><button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle theme">◐</button><a href="test.html" class="nav-cta">Practice</a></div>
+  <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false"><span></span><span></span></button>
+</header>
 
-<div class="site-shell race-shell">
+<main class="rc">
+  <div class="rc-head">
+    <h1>Grand Circuit</h1>
+    <div class="seg" role="group" aria-label="Race mode">
+      <button type="button" id="soloTab" aria-pressed="true">Solo</button>
+      <button type="button" id="multiTab" aria-pressed="false">Multiplayer</button>
+    </div>
+  </div>
 
-  <!-- NAVIGATION -->
-  <header class="navbar">
+  <section class="stage" id="stage">
+    <canvas id="road" aria-label="Race track"></canvas>
+    <div class="hud hud-pos"><strong id="pos">1st</strong><span id="posOf">of 4</span></div>
+    <div class="hud hud-stats">
+      <div><strong id="wpm">0</strong><span>WPM</span></div>
+      <div><strong id="acc">100%</strong><span>Accuracy</span></div>
+      <div><strong id="time">0:00.0</strong><span>Time</span></div>
+    </div>
+    <button type="button" class="hud pause" id="pause" hidden>Pause</button>
+    <div class="rail" id="rail" aria-label="Race progress"></div>
+    <div class="count" id="count" aria-live="assertive" hidden></div>
 
-    <a href="index.html" class="brand" aria-label="VelType home">
-      <span class="brand-mark">V</span>
-      <span>VelType</span>
-    </a>
-
-    <nav class="nav-links" aria-label="Main navigation">
-      <a href="test.html">Typing Test</a>
-      <a href="learn.html">Learn</a>
-      <a href="race.html" aria-current="page">Race</a>
-      <a href="dashboard.html">Dashboard</a>
-    </nav>
-
-    <div class="nav-actions">
-      <button
-        class="theme-toggle"
-        id="themeToggle"
-        type="button"
-        aria-label="Toggle theme">
-        <span aria-hidden="true">◐</span>
-      </button>
-
-      <a href="test.html" class="nav-cta">
-        Practice <span aria-hidden="true">↗</span>
-      </a>
+    <div class="sheet" id="menu">
+      <h2>Type to drive</h2>
+      <p>Each correct letter moves your car. Finish the text before your rivals.</p>
+      <label>Rivals <select id="level"><option value="0">Rookie, 20–30 WPM</option><option value="1" selected>Club, 35–50 WPM</option><option value="2">Pro, 60–80 WPM</option></select></label>
+      <label>Length <select id="length"><option value="15">Sprint, 15 words</option><option value="30" selected>Race, 30 words</option><option value="50">Endurance, 50 words</option></select></label>
+      <button type="button" class="go" id="start">Start race</button>
     </div>
 
-    <button
-      class="menu-toggle"
-      id="menuToggle"
-      type="button"
-      aria-label="Open navigation menu"
-      aria-expanded="false">
-      <span></span>
-      <span></span>
-    </button>
-
-  </header>
-
-
-  <main class="race-main">
-
-    <!-- PAGE INTRO -->
-    <section class="race-heading">
-
-      <div>
-        <span class="race-kicker">
-          <i></i> VELTYPE ARCADE
-        </span>
-
-        <h1>Race your <em>rhythm.</em></h1>
-
-        <p>
-          Type clean. Build speed. Beat the grid.
-        </p>
-      </div>
-
-      <div class="race-mode">
-        <span class="mode-dot"></span>
-        SOLO PRACTICE
-        <span class="mode-separator">/</span>
-        VS COMPUTER
-      </div>
-
-    </section>
-
-
-    <!-- MAIN RACING STAGE -->
-    <section
-      class="race-stage"
-      aria-label="2.5D typing race">
-
-      <canvas
-        id="raceCanvas"
-        aria-label="Animated racing track with your car and a computer opponent">
-      </canvas>
-
-      <!-- TOP HUD -->
-      <div class="stage-topline">
-
-        <span class="live-pill">
-          <i></i> LIVE RACE
-        </span>
-
-        <span id="raceStatus">
-          READY ON THE GRID
-        </span>
-
-        <button
-          id="pauseButton"
-          class="pause-button"
-          type="button"
-          disabled>
-          Ⅱ Pause
-        </button>
-
-      </div>
-
-
-      <!-- BOTTOM HUD -->
-      <div class="stage-bottomline">
-        <span>VELTYPE GRAND CIRCUIT</span>
-        <span id="distanceLabel">0% COMPLETE</span>
-      </div>
-
-
-      <!-- COUNTDOWN -->
-      <div
-        class="countdown-overlay"
-        id="countdownOverlay"
-        hidden>
-
-        <strong id="countdownNumber">3</strong>
-        <span>GET READY</span>
-
-      </div>
-
-
-      <!-- FINISH SCREEN -->
-      <div
-        class="finish-overlay"
-        id="finishOverlay"
-        hidden>
-
-        <span class="race-kicker">
-          RACE COMPLETE
-        </span>
-
-        <h2 id="finishTitle">
-          Finish line!
-        </h2>
-
-        <p id="finishSummary">
-          Nice run.
-        </p>
-
-        <button
-          id="restartButton"
-          class="race-primary"
-          type="button">
-
-          Race again <span>↗</span>
-
-        </button>
-
-      </div>
-
-    </section>
-
-
-    <!-- RACE STATISTICS -->
-    <section class="race-dashboard">
-
-      <div class="race-stats">
-
-        <div class="race-stat">
-          <span>TIME</span>
-          <strong id="timeValue">00:00</strong>
-        </div>
-
-        <div class="race-stat">
-          <span>WPM</span>
-          <strong id="wpmValue">0</strong>
-        </div>
-
-        <div class="race-stat">
-          <span>ACCURACY</span>
-          <strong id="accuracyValue">100%</strong>
-        </div>
-
-        <div class="race-stat">
-          <span>BOOST</span>
-          <strong id="boostValue">0%</strong>
-        </div>
-
-      </div>
-
-
-      <!-- RACER STANDINGS -->
-      <aside class="race-standings">
-
-        <div class="standings-title">
-          <strong>THE GRID</strong>
-          <span>2 RACERS</span>
-        </div>
-
-        <div class="racer-row">
-          <span class="racer-swatch player-swatch"></span>
-
-          <span>You</span>
-
-          <strong id="youProgress">0%</strong>
-        </div>
-
-        <div class="racer-row">
-          <span class="racer-swatch bot-swatch"></span>
-
-          <span>
-            Nova
-            <small>BOT · 38 WPM</small>
-          </span>
-
-          <strong id="botProgress">0%</strong>
-        </div>
-
-      </aside>
-
-    </section>
-
-
-    <!-- TYPING CONTROL PANEL -->
-    <section class="typing-panel">
-
-      <div class="typing-panel-head">
-
-        <div>
-          <span class="race-kicker">
-            TYPE TO ACCELERATE
-          </span>
-
-          <h2>Clear the next word gate.</h2>
-        </div>
-
-        <span class="keyboard-hint">
-          TYPE THE WORD TO SHIFT
-        </span>
-
-      </div>
-
-
-      <!-- WORD QUEUE -->
-      <div
-        class="word-track"
-        id="wordTrack"
-        aria-live="polite">
-
-        <span class="word-done">Ready</span>
-        <span class="word-current">Press start to race</span>
-
-      </div>
-
-
-      <!-- PLAYER INPUT -->
-      <label
-        class="race-input-label"
-        for="raceInput">
-
-        YOUR INPUT
-
-      </label>
-
-      <div class="race-input-wrap">
-
-        <input
-          id="raceInput"
-          type="text"
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-          placeholder="Type the highlighted word here…"
-          disabled
-        >
-
-        <button
-          id="startButton"
-          class="race-primary"
-          type="button">
-
-          Start race <span>↗</span>
-
-        </button>
-
-      </div>
-
-
-      <p class="race-help" id="raceHelp">
-        Complete each word accurately to build speed.
-        Your next word appears automatically.
-      </p>
-
-    </section>
-
-
-    <!-- FOOTER -->
-    <footer class="race-footer">
-
-      <span>
-        VELTYPE RACE <i>·</i> ARCADE EDITION
-      </span>
-
-      <a href="index.html">
-        Back to VelType home ↗
-      </a>
-
-    </footer>
-
-  </main>
-
+    <div class="sheet" id="lobby" hidden>
+      <h2>Race your friends</h2>
+      <p>Online racing is not available yet. This is the lobby it will use.</p>
+      <div class="join"><input id="code" maxlength="6" placeholder="Room code" disabled><button type="button" disabled>Join room</button></div>
+      <ol class="slots"><li>You</li><li>Open seat</li><li>Open seat</li><li>Open seat</li></ol>
+      <button type="button" class="go" disabled>Create room</button>
+    </div>
+
+    <div class="sheet" id="result" hidden>
+      <h2 id="resultTitle"></h2>
+      <p id="resultText"></p>
+      <ol class="board" id="board"></ol>
+      <button type="button" class="go" id="again">Race again</button>
+      <button type="button" class="alt" id="back">Change settings</button>
+    </div>
+  </section>
+
+  <section class="console">
+    <div class="words" id="words">Press Start race to see your text.</div>
+    <input id="typing" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the highlighted word" placeholder="Type the highlighted word">
+    <p class="help" id="help">A word advances as soon as it is correct. No space needed.</p>
+  </section>
+</main>
 </div>
-
-
-<!-- SCRIPTS -->
 <script src="js/main.js"></script>
 <script src="js/race.js"></script>
-
 </body>
 </html>
