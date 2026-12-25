@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#faf7ee">
+  <meta name="description" content="Race your typing speed in VelType Race.">
+
+  <title>VelType Race — Type to Accelerate</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/race.css">
+</head>
+
+<body>
+<div class="site-shell race-shell">
+
+  <!-- Navigation -->
+  <header class="navbar">
+    <a href="index.html" class="brand" aria-label="VelType home">
+      <span class="brand-mark">V</span>
+      <span>VelType</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="test.html">Typing Test</a>
+      <a href="learn.html">Learn</a>
+      <a href="race.html" aria-current="page">Race</a>
+      <a href="dashboard.html">Dashboard</a>
+    </nav>
+
+    <div class="nav-actions">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle theme">
+        <span aria-hidden="true">◐</span>
+      </button>
+
+      <a href="test.html" class="nav-cta">
+        Practice <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+
+    <button class="menu-toggle" id="menuToggle" type="button"
+      aria-label="Open navigation menu" aria-expanded="false">
+      <span></span>
+      <span></span>
+    </button>
+  </header>
+
+  <main class="race-main">
+
+    <!-- Page heading -->
+    <section class="race-heading">
+      <div>
+        <span class="race-kicker"><i></i> VELTYPE ARCADE</span>
+        <h1>Race your <em>rhythm.</em></h1>
+        <p>Type clean. Build speed. Beat the grid.</p>
+      </div>
+
+      <div class="race-mode">
+        <span class="mode-dot"></span>
+        SOLO PRACTICE
+        <span class="mode-separator">/</span>
+        VS COMPUTER
+      </div>
+    </section>
+
+    <!-- Racing scene -->
+    <section class="race-stage" aria-label="2.5D typing race">
+
+      <canvas
+        id="raceCanvas"
+        aria-label="Animated racing track with your car and a computer opponent">
+      </canvas>
+
+      <div class="stage-topline">
+        <span class="live-pill"><i></i> LIVE RACE</span>
+        <span id="raceStatus">READY ON THE GRID</span>
+        <button id="pauseButton" class="pause-button" type="button">
+          Ⅱ Pause
+        </button>
+      </div>
+
+      <div class="stage-bottomline">
+        <span>VELTYPE GRAND CIRCUIT</span>
+        <span id="distanceLabel">0% COMPLETE</span>
+      </div>
+
+      <!-- Countdown -->
+      <div class="countdown-overlay" id="countdownOverlay" hidden>
+        <strong id="countdownNumber">3</strong>
+        <span>GET READY</span>
+      </div>
+
+      <!-- Finish screen -->
+      <div class="finish-overlay" id="finishOverlay" hidden>
+        <span class="race-kicker">RACE COMPLETE</span>
+        <h2 id="finishTitle">Finish line!</h2>
+        <p id="finishSummary">Nice run.</p>
+
+        <button id="restartButton" class="race-primary" type="button">
+          Race again <span>↗</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Race statistics -->
+    <section class="race-dashboard">
+
+      <div class="race-stats">
+        <div class="race-stat">
+          <span>TIME</span>
+          <strong id="timeValue">00:00</strong>
+        </div>
+
+        <div class="race-stat">
+          <span>WPM</span>
+          <strong id="wpmValue">0</strong>
+        </div>
+
+        <div class="race-stat">
+          <span>ACCURACY</span>
+          <strong id="accuracyValue">100%</strong>
+        </div>
+
+        <div class="race-stat">
+          <span>BOOST</span>
+          <strong id="boostValue">0%</strong>
+        </div>
+      </div>
+
+      <!-- Leaderboard -->
+      <aside class="race-standings">
+        <div class="standings-title">
+          <strong>THE GRID</strong>
+          <span>2 RACERS</span>
+        </div>
+
+        <div class="racer-row">
+          <span class="racer-swatch player-swatch"></span>
+          <span>You</span>
+          <strong id="youProgress">0%</strong>
+        </div>
+
+        <div class="racer-row">
+          <span class="racer-swatch bot-swatch"></span>
+          <span>
+            Nova
+            <small>BOT · 38 WPM</small>
+          </span>
+          <strong id="botProgress">0%</strong>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Typing controls -->
+    <section class="typing-panel">
+
+      <div class="typing-panel-head">
+        <div>
+          <span class="race-kicker">TYPE TO ACCELERATE</span>
+          <h2>Clear the next word gate.</h2>
+        </div>
+
+        <span class="keyboard-hint">TYPE THE WORD, THEN SPACE</span>
+      </div>
+
+      <div class="word-track" id="wordTrack" aria-live="polite">
+        <span class="word-done">Ready</span>
+        <span class="word-current">Press start to race</span>
+      </div>
+
+      <label class="race-input-label" for="raceInput">
+        YOUR INPUT
+      </label>
+
+      <div class="race-input-wrap">
+        <input
+          id="raceInput"
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="Type the highlighted word here…"
+          disabled
+        >
+
+        <button id="startButton" class="race-primary" type="button">
+          Start race <span>↗</span>
+        </button>
+      </div>
+
+      <p class="race-help" id="raceHelp">
+        Complete each word accurately to build speed.
+        A typo slows your boost.
+      </p>
+    </section>
+
+    <!-- Footer -->
+    <footer class="race-footer">
+      <span>VELTYPE RACE <i>·</i> EARLY PROTOTYPE</span>
+      <a href="index.html">Back to VelType home ↗</a>
+    </footer>
+
+  </main>
+</div>
+
+<script src="js/main.js"></script>
+<script src="js/race.js"></script>
+
+</body>
+</html>
