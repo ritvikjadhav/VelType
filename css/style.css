@@ -71,7 +71,6 @@ button {
     -webkit-tap-highlight-color: transparent;
 }
 
-button,
 a {
     -webkit-tap-highlight-color: transparent;
 }
@@ -203,7 +202,6 @@ a {
 
 .nav-cta {
     min-height: 40px;
-    display: inline-flex;
     gap: 9px;
     padding: 0 16px;
     border-radius: var(--radius-sm);
@@ -1115,7 +1113,6 @@ a {
         padding: 40px;
     }
 }
-
 /*  MOBILE ≤ 600px */
 
 @media (max-width: 800px) {
@@ -1189,12 +1186,6 @@ a {
         position: relative;
         z-index: 1200;
         display: flex;
-    }
-
-    .menu-toggle span {
-        width: 22px;
-        height: 1.5px;
-        margin: 3px 0;
     }
 
     .menu-toggle[aria-expanded="true"] span {
@@ -1415,14 +1406,17 @@ a {
 
 }
 
-/* PREMIUM SHOWCASE / BEST WAY TO IMPROVE  */
+/* PREMIUM SHOWCASE */
 
 .showcase-card {
     position: relative;
     overflow: hidden;
     isolation: isolate;
+    opacity: 0;
+    transform: translateY(45px);
     transition:
-        transform .7s var(--ease),
+        opacity .8s ease,
+        transform .9s var(--ease),
         border-color .5s ease,
         box-shadow .7s var(--ease);
 }
@@ -1453,16 +1447,6 @@ a {
 }
 
 /* Scroll reveal */
-.showcase-card {
-    opacity: 0;
-    transform: translateY(45px);
-    transition:
-        opacity .8s ease,
-        transform .9s var(--ease),
-        border-color .5s ease,
-        box-shadow .7s var(--ease);
-}
-
 .showcase-card.is-visible {
     opacity: 1;
     transform: translateY(0);
@@ -1662,7 +1646,8 @@ a {
     .showcase-card::before {
         display: none;
     }
-    }
+}
+
 /* =========================================
    V1 PREMIUM REVEAL SYSTEM
 ========================================= */
