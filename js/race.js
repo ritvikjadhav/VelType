@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
-const cv = $("road"), g = cv.getContext("2d"), input = $("typing"), game = $("game");
+const input = $("typing"), game = $("game");
 const POOL = "focus steady rhythm smooth bright motion control circuit energy drive balance forward swift power finish the and you make time road turn fast light quick open green river cloud learn write type speed shift gear track corner engine signal simple moment follow strong clear after before world small great".split(" ");
 const LEVELS = [[20, 25, 30], [35, 42, 50], [60, 70, 80]];
 const BOTS = [["Nova", "#c87945", -.62], ["Kite", "#4f7391", .62], ["Sable", "#8c5a7d", -.28]];
@@ -20,8 +20,8 @@ function reset() {
     t: 0, cd: 3, pos: 0, vel: 0, pan: 0, shake: 0, rivals };
   input.value = ""; input.className = "";
   $("words").textContent = "Your text appears here when the race starts."; $("words").scrollTop = 0;
-  $("entry").hidden = false; $("room").hidden = true; $("ready").setAttribute("aria-pressed", false);
-  board(); show(); hud();
+  $("entry").hidden = false; $("room").hidden = true; $("ready").setAttribute("aria-pressed", false); $("ready").textContent = "I’m ready"; $("mySeat").textContent = "Host";
+  show(); hud();
 }
 function show() {
   const p = S.phase, multi = cfg.mode === "multi";
@@ -31,11 +31,15 @@ function show() {
   $("count").hidden = p !== "count";
   $("pause").disabled = !["count", "run", "paused"].includes(p);
   $("pause").textContent = p === "paused" ? "Resume" : "Pause";
-  $("status").textContent = multi ? "LOBBY" : { menu: "ON THE GRID", count: "GET READY", run: "RACING", paused: "PAUSED", over: "FINISHED" }[p];
+  $("status").textContent = multi ? "Lobby" : { menu: "On the grid", count: "Get ready", run: "Racing", paused: "Paused", over: "Finished" }[p];
+  $("restart").disabled = multi;
+  game.classList.toggle("in-lobby", p === "menu" || multi);
+  document.querySelectorAll("[data-bot]").forEach(el => el.textContent = LEVELS[cfg.level][el.dataset.bot] + " WPM");
 }
 function start() {
   if (cfg.mode !== "solo") return;
   reset(); S.phase = "count"; renderWords(); show();
+  if (innerWidth <= 600) setFull(true); // phones: keep road and text above the keyboard
   input.focus({ preventScroll: true });
   if (!game.classList.contains("full")) game.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
 }
@@ -68,27 +72,12 @@ const wpm = () => S.t > 1 ? Math.round(mine() * 12 / S.t) : 0;
 const acc = () => S.keys ? Math.round(S.hits / S.keys * 100) : 100;
 const clock = t => `${t / 60 | 0}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 const ord = n => n + (["st", "nd", "rd"][n - 1] || "th");
-const ranking = () => [{ name: "You", color: "#3d7658", me: true, chars: mine(), end: S.phase === "over" ? S.t : 0 }, ...S.rivals]
+const ranking = () => [{ name: "You", color: "#2064d0", me: true, chars: mine(), end: S.phase === "over" ? S.t : 0 }, ...S.rivals]
   .sort((a, b) => (a.end || 1e9) - (b.end || 1e9) || b.chars - a.chars);
-let order = "";
-function board() {
-  const multi = cfg.mode === "multi", list = ranking(), key = multi + list.map(r => r.name).join() + $("ready").ariaPressed;
-  $("sideTitle").textContent = multi ? "RACERS IN ROOM" : "LIVE STANDINGS";
-  if (key !== order || !$("board").children.length) { // rebuild only when places change, so bars glide
-    order = key;
-    $("board").innerHTML = list.map(r => `<li class="${r.me ? "me" : ""}"><i style="background:${r.color}"></i><span>${r.name}</span><small></small><u><b style="background:${r.color}"></b></u></li>`).join("")
-      + (multi ? '<li class="empty"><i></i><span>Open seat</span></li>'.repeat(3) : "");
-  }
-  list.forEach((r, k) => {
-    const li = $("board").children[k], p = r.chars / S.total;
-    li.querySelector("small").textContent = multi ? ($("ready").ariaPressed === "true" ? "Ready" : "Not ready") : r.end ? clock(r.end) : Math.round(p * 100) + "%";
-    li.querySelector("b").style.transform = `scaleX(${p})`;
-  });
-}
 function hud() {
   $("pos").textContent = S.t && S.rivals.length ? ord(ranking().findIndex(r => r.me) + 1) : "–";
   $("wpm").textContent = wpm(); $("acc").textContent = acc() + "%"; $("time").textContent = clock(S.t);
-  board();
+  $("progress").style.width = mine() / S.total * 100 + "%";
 }
 function finish() {
   S.phase = "over";
@@ -136,7 +125,7 @@ $("restart").onclick = () => S.phase === "menu" ? start() : reset();
 $("pause").onclick = pause;
 $("create").onclick = () => { $("entry").hidden = true; $("room").hidden = false; };
 $("leave").onclick = reset;
-$("ready").onclick = () => { $("ready").setAttribute("aria-pressed", $("ready").ariaPressed !== "true"); board(); };
+$("ready").onclick = () => { $("ready").setAttribute("aria-pressed", $("ready").ariaPressed !== "true"); $("ready").textContent = $("ready").ariaPressed === "true" ? "Ready" : "I’m ready"; $("mySeat").textContent = $("ready").ariaPressed === "true" ? "Ready" : "Host"; };
 function setFull(on) {
   game.classList.toggle("full", on); $("full").textContent = on ? "Exit" : "Full screen";
   document.body.style.overflow = on ? "hidden" : "";
@@ -152,7 +141,7 @@ input.addEventListener("paste", e => e.preventDefault());
 document.addEventListener("visibilitychange", () => { if (document.hidden && (S.phase === "run" || S.phase === "count")) pause(); });
 let last = 0, road3d = null;
 const view = $("road3d");
-function use2D(error) { console.warn("3D unavailable, using 2D", error); road3d = null; view.hidden = true; $("gfx").textContent = "2D"; }
+function use2D(error) { console.warn("3D unavailable, using 2D", error); road3d = null; view.hidden = true; $("gfx").textContent = "No 3D"; $("lobbyNote").textContent = $("words").textContent = "3D isn’t available on this device, but you can still type."; }
 view.addEventListener("webglcontextlost", () => use2D("context lost"));
 import("./road3d.js").then(m => { view.hidden = false; road3d = m.default(view); $("gfx").textContent = "3D"; }).catch(use2D);
 reset();
