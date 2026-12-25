@@ -26,7 +26,7 @@ body.dark {
     --learn-card: #181916;
     --learn-soft: #22231f;
     --learn-line: #30312c;
-    --learn-line-soft: #30312c;
+    --learn-line-soft: var(--learn-line);
     --learn-text: #f2f0e8;
     --learn-muted: #aaa9a1;
     --learn-faint: #777870;
@@ -69,7 +69,6 @@ body.dark {
 .learn-hero h1 {
     max-width: 850px;
     margin: 0;
-    color: var(--learn-text);
     font-size: clamp(52px, 7vw, 94px);
     line-height: .98;
     letter-spacing: -.055em;
@@ -207,7 +206,6 @@ body.dark {
 
 .path-header h2 {
     margin: 0;
-    color: var(--learn-text);
     font-size: clamp(32px, 4vw, 48px);
     line-height: 1;
     letter-spacing: -.04em;
@@ -320,6 +318,12 @@ body.dark {
 
 .level-trigger:active {
     transform: scale(.995);
+}
+
+.level-trigger:focus-visible,
+.lesson-item:focus-visible {
+    outline: 2px solid var(--learn-text);
+    outline-offset: -3px;
 }
 
 .level-number {
@@ -639,17 +643,7 @@ body.dark {
         learnFadeIn .8s ease .35s both;
 }
 
-/* =========================================
-   DARK MODE TRANSITIONS
-   ========================================= */
-
-.learn-page,
-.level,
-.level-tag,
-.level-arrow,
-.lesson-item,
-.lesson-arrow,
-.learn-hero-meta span,
+/* Theme changes for elements without their own transition rules. */
 .progress-track,
 .learn-cta {
     transition:
