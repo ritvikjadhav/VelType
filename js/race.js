@@ -1,702 +1,1206 @@
 
 (() => {
-  const canvas = document.getElementById('raceCanvas');
-  if (!canvas) return;
+  "use strict";
 
-  const ctx = canvas.getContext('2d');
+  /* =====================================================
+     VELTYPE RACE — 2.5D ARCADE ENGINE
+     ===================================================== */
+
   const $ = (id) => document.getElementById(id);
 
-  const words = `
-    velocity precision momentum circuit engine focus
-    rhythm horizon signal motion journey accelerate
-  `.trim().split(/\s+/);
+  const canvas = $("raceCanvas");
+  if (!canvas) return;
 
-  const state = {
-    running: false,
-    paused: false,
-    finished: false,
-    startedAt: 0,
-    elapsed: 0,
-    wordIndex: 0,
-    input: '',
-    correct: 0,
-    errors: 0,
-    boost: 0,
-    progress: 0,
-    botProgress: 0,
-    lastFrame: 0,
-    roadOffset: 0,
-    countdown: null,
-    countdownValue: 3
+  const ctx = canvas.getContext("2d");
+
+  const el = {
+    input: $("raceInput"),
+    start: $("startButton"),
+    pause: $("pauseButton"),
+    restart: $("restartButton"),
+
+    status: $("raceStatus"),
+    time: $("timeValue"),
+    wpm: $("wpmValue"),
+    accuracy: $("accuracyValue"),
+    boost: $("boostValue"),
+
+    playerProgress: $("youProgress"),
+    botProgress: $("botProgress"),
+    distance: $("distanceLabel"),
+
+    wordTrack: $("wordTrack"),
+    help: $("raceHelp"),
+
+    countdown: $("countdownOverlay"),
+    countdownNumber: $("countdownNumber"),
+
+    finish: $("finishOverlay"),
+    finishTitle: $("finishTitle"),
+    finishSummary: $("finishSummary")
   };
 
-  let width = 0;
-  let height = 0;
-  let dpr = 1;
+  const WORDS = [
+    "speed", "focus", "drive", "swift",
+    "power", "motion", "racing", "velocity",
+    "engine", "rhythm", "control", "turbo",
+    "moment", "energy", "perfect", "vision",
+    "stream", "flight", "master", "victory"
+  ];
 
-  /* Canvas helpers */
+  const BOT_WPM = 38;
+  const TOTAL_WORDS = WORDS.length;
+  const ROAD_COLOR = "#55544c";
 
-  function resize() {
+  const COLORS = {
+    sky: "#e9d7b8",
+    skyLight: "#f5e8cf",
+    hill: "#a9aa84",
+    hillDark: "#858c68",
+    grass: "#a8a27c",
+    road: ROAD_COLOR,
+    roadLine: "#e8dfc9",
+    player: "#3d7658",
+    playerDark: "#28513e",
+    bot: "#c87945",
+    botDark: "#94512d",
+    ink: "#292922",
+    gate: "#fffdf7"
+  };
+
+  const state = {
+    mode: "ready",
+    wordIndex: 0,
+
+    startedAt: 0,
+    elapsed: 0,
+
+    correctChars: 0,
+    totalChars: 0,
+    errors: 0,
+
+    typed: "",
+    botProgress: 0,
+    playerProgress: 0,
+
+    boost: 0,
+    countdownTimer: null,
+
+    lastFrame: 0,
+    animationTime: 0,
+    roadOffset: 0,
+
+    width: 0,
+    height: 0,
+    dpr: 1
+  };
+
+
+  /* =====================================================
+     CANVAS SETUP
+     ===================================================== */
+
+  function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
 
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = rect.width;
-    height = rect.height;
+    state.width = Math.max(1, rect.width);
+    state.height = Math.max(1, rect.height);
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
+    canvas.width = Math.round(state.width * state.dpr);
+    canvas.height = Math.round(state.height * state.dpr);
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(
+      state.dpr,
+      0,
+      0,
+      state.dpr,
+      0,
+      0
+    );
 
     draw();
   }
 
-  function polygon(points, fill) {
+  window.addEventListener("resize", resizeCanvas);
+
+
+  /* =====================================================
+     HELPERS
+     ===================================================== */
+
+  const clamp = (value, min, max) =>
+    Math.max(min, Math.min(max, value));
+
+  const lerp = (a, b, amount) =>
+    a + (b - a) * amount;
+
+  const random = (min, max) =>
+    min + Math.random() * (max - min);
+
+  function roundRect(x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+
     ctx.beginPath();
-
-    points.forEach((point, index) => {
-      if (index) {
-        ctx.lineTo(point[0], point[1]);
-      } else {
-        ctx.moveTo(point[0], point[1]);
-      }
-    });
-
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + width, y, x + width, y + height, r);
+    ctx.arcTo(x + width, y + height, x, y + height, r);
+    ctx.arcTo(x, y + height, x, y, r);
+    ctx.arcTo(x, y, x + width, y, r);
     ctx.closePath();
-    ctx.fillStyle = fill;
+  }
+
+
+  /* =====================================================
+     SCENE — SKY
+     ===================================================== */
+
+  function drawSky() {
+    const gradient = ctx.createLinearGradient(
+      0, 0, 0, state.height
+    );
+
+    gradient.addColorStop(0, COLORS.skyLight);
+    gradient.addColorStop(0.65, COLORS.sky);
+    gradient.addColorStop(1, "#d9c9a8");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, state.width, state.height);
+
+    const sunX = state.width * 0.78;
+    const sunY = state.height * 0.23;
+
+    ctx.fillStyle = "rgba(255, 249, 224, 0.7)";
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 32, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255, 249, 224, 0.2)";
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 48, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  function line(x1, y1, x2, y2, color, width = 1) {
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
 
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
+  /* =====================================================
+     SCENE — DISTANT HILLS
+     ===================================================== */
+
+  function drawHills() {
+    const w = state.width;
+    const h = state.height;
+    const horizon = h * 0.43;
+
+    ctx.fillStyle = COLORS.hill;
+
+    ctx.beginPath();
+    ctx.moveTo(0, horizon + 25);
+
+    for (let x = 0; x <= w + 20; x += 20) {
+      const y =
+        horizon +
+        Math.sin(x * 0.009) * 15 +
+        Math.sin(x * 0.021) * 8;
+
+      ctx.lineTo(x, y);
+    }
+
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = COLORS.hillDark;
+
+    ctx.beginPath();
+    ctx.moveTo(0, horizon + 38);
+
+    for (let x = 0; x <= w + 20; x += 20) {
+      const y =
+        horizon +
+        22 +
+        Math.sin(x * 0.012 + 2) * 13;
+
+      ctx.lineTo(x, y);
+    }
+
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+
+  /* =====================================================
+     SCENE — SMALL BUILDINGS
+     ===================================================== */
+
+  function drawBuildings() {
+    const h = state.height;
+    const horizon = h * 0.43;
+
+    const buildings = [
+      { x: 0.08, width: 22, height: 32 },
+      { x: 0.17, width: 30, height: 43 },
+      { x: 0.29, width: 24, height: 28 },
+      { x: 0.69, width: 28, height: 35 },
+      { x: 0.82, width: 25, height: 42 },
+      { x: 0.91, width: 33, height: 30 }
+    ];
+
+    buildings.forEach((building, index) => {
+      const x = state.width * building.x;
+      const y = horizon - building.height + 14;
+
+      ctx.fillStyle = index % 2
+        ? "#c4ad8b"
+        : "#b69d7d";
+
+      ctx.fillRect(
+        x,
+        y,
+        building.width,
+        building.height
+      );
+
+      ctx.fillStyle = "#8c806c";
+
+      ctx.fillRect(
+        x + 5,
+        y + 9,
+        5,
+        7
+      );
+
+      ctx.fillRect(
+        x + 15,
+        y + 9,
+        5,
+        7
+      );
+    });
+  }
+
+
+  /* =====================================================
+     ROAD GEOMETRY
+     ===================================================== */
+
+  function roadWidthAt(progress) {
+    const p = clamp(progress, 0, 1);
+
+    return lerp(
+      state.width * 0.12,
+      state.width * 0.86,
+      p
+    );
+  }
+
+  function roadCenterAt(progress) {
+    const p = clamp(progress, 0, 1);
+
+    return (
+      state.width / 2 +
+      Math.sin(p * 2.4 + state.animationTime * 0.00012) *
+        state.width * 0.025
+    );
+  }
+
+  function roadYAt(progress) {
+    return lerp(
+      state.height * 0.44,
+      state.height * 1.08,
+      progress
+    );
+  }
+
+
+  /* =====================================================
+     ROAD
+     ===================================================== */
+
+  function drawRoad() {
+    const w = state.width;
+    const h = state.height;
+
+    const horizon = h * 0.44;
+    const roadBottom = h * 1.1;
+
+    const topWidth = w * 0.12;
+    const bottomWidth = w * 0.88;
+
+    const centerTop = w / 2;
+    const centerBottom = w / 2;
+
+    ctx.fillStyle = COLORS.grass;
+    ctx.fillRect(0, horizon, w, h - horizon);
+
+    // Road surface
+    ctx.fillStyle = COLORS.road;
+
+    ctx.beginPath();
+    ctx.moveTo(centerTop - topWidth / 2, horizon);
+    ctx.lineTo(centerTop + topWidth / 2, horizon);
+    ctx.lineTo(centerBottom + bottomWidth / 2, roadBottom);
+    ctx.lineTo(centerBottom - bottomWidth / 2, roadBottom);
+    ctx.closePath();
+    ctx.fill();
+
+    // Road edges
+    ctx.strokeStyle = "#f2e8d2";
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.moveTo(centerTop - topWidth / 2, horizon);
+    ctx.lineTo(centerBottom - bottomWidth / 2, roadBottom);
     ctx.stroke();
-  }
 
-  function roundedRect(x, y, w, h, radius, fill) {
     ctx.beginPath();
-    ctx.roundRect(x, y, w, h, radius);
-    ctx.fillStyle = fill;
-    ctx.fill();
+    ctx.moveTo(centerTop + topWidth / 2, horizon);
+    ctx.lineTo(centerBottom + bottomWidth / 2, roadBottom);
+    ctx.stroke();
+
+    // Centre divider
+    ctx.strokeStyle = COLORS.roadLine;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([22, 20]);
+
+    ctx.lineDashOffset = -state.roadOffset;
+
+    ctx.beginPath();
+    ctx.moveTo(centerTop, horizon);
+    ctx.lineTo(centerBottom, roadBottom);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    // Road perspective stripes
+    for (let i = 0; i < 12; i++) {
+      const p = ((i / 12) + (state.roadOffset / 150)) % 1;
+      const y = roadYAt(p);
+      const width = roadWidthAt(p);
+
+      ctx.strokeStyle = `rgba(255,255,255,${0.025 + p * 0.04})`;
+      ctx.lineWidth = 1 + p * 2;
+
+      ctx.beginPath();
+      ctx.moveTo(state.width / 2 - width / 2, y);
+      ctx.lineTo(state.width / 2 + width / 2, y);
+      ctx.stroke();
+    }
   }
 
-  /* Car drawing */
 
-  function drawCar(x, y, scale, color, accent, tilt = 0) {
+  /* =====================================================
+     ROAD CURBS
+     ===================================================== */
+
+  function drawCurbs() {
+    const h = state.height;
+    const w = state.width;
+
+    for (let i = 0; i < 16; i++) {
+      const p = ((i / 16) + (state.roadOffset / 180)) % 1;
+
+      const y = roadYAt(p);
+      const width = roadWidthAt(p);
+      const center = roadCenterAt(p);
+
+      const blockWidth = 5 + p * 13;
+      const blockHeight = 3 + p * 7;
+
+      ctx.fillStyle = i % 2 === 0
+        ? "#f6e8cb"
+        : COLORS.bot;
+
+      ctx.fillRect(
+        center - width / 2 - blockWidth,
+        y,
+        blockWidth,
+        blockHeight
+      );
+
+      ctx.fillRect(
+        center + width / 2,
+        y,
+        blockWidth,
+        blockHeight
+      );
+    }
+  }
+
+
+  /* =====================================================
+     SCENERY — TREES
+     ===================================================== */
+
+  function drawTrees() {
+    const h = state.height;
+
+    for (let i = 0; i < 14; i++) {
+      const p = ((i / 14) + (state.roadOffset / 210)) % 1;
+
+      const y = roadYAt(p);
+      const roadWidth = roadWidthAt(p);
+      const center = roadCenterAt(p);
+
+      const size = 7 + p * 28;
+
+      const side = i % 2 === 0 ? -1 : 1;
+
+      const x =
+        center +
+        side * (roadWidth / 2 + size * 1.4);
+
+      // Tree trunk
+      ctx.fillStyle = "#735b42";
+
+      ctx.fillRect(
+        x - size * 0.08,
+        y - size * 0.5,
+        size * 0.16,
+        size * 0.65
+      );
+
+      // Tree leaves
+      ctx.fillStyle = i % 3 === 0
+        ? "#687e59"
+        : "#81916a";
+
+      ctx.beginPath();
+      ctx.arc(
+        x,
+        y - size * 0.75,
+        size * 0.48,
+        0,
+        Math.PI * 2
+      );
+
+      ctx.fill();
+    }
+  }
+
+
+  /* =====================================================
+     WORD GATE
+     ===================================================== */
+
+  function drawGate() {
+    const p = 0.36;
+    const center = roadCenterAt(p);
+    const y = roadYAt(p);
+    const width = roadWidthAt(p);
+
+    const gateWidth = width * 0.72;
+    const gateHeight = 24 + p * 10;
+
+    const currentWord =
+      WORDS[state.wordIndex] || "FINISH";
+
+    const x = center - gateWidth / 2;
+
+    // Gate support
+    ctx.fillStyle = "#7d715b";
+
+    ctx.fillRect(
+      x,
+      y - gateHeight,
+      5,
+      gateHeight
+    );
+
+    ctx.fillRect(
+      x + gateWidth - 5,
+      y - gateHeight,
+      5,
+      gateHeight
+    );
+
+    // Gate board
+    ctx.fillStyle = COLORS.gate;
+
+    roundRect(
+      x,
+      y - gateHeight - 25,
+      gateWidth,
+      28,
+      6
+    );
+
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(28,28,24,0.12)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Gate text
+    ctx.fillStyle = COLORS.ink;
+    ctx.font = `500 ${Math.max(10, gateWidth * 0.075)}px "DM Mono", monospace`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.fillText(
+      currentWord.toUpperCase(),
+      center,
+      y - gateHeight - 11
+    );
+  }
+
+
+  /* =====================================================
+     CAR DRAWING
+     ===================================================== */
+
+  function drawCar(x, y, scale, color, darkColor, isPlayer) {
     ctx.save();
 
     ctx.translate(x, y);
-    ctx.rotate(tilt);
     ctx.scale(scale, scale);
 
-    // Ground shadow
-    ctx.fillStyle = '#18231c55';
+    // Car shadow
+    ctx.fillStyle = "rgba(20,20,16,0.25)";
+
     ctx.beginPath();
-    ctx.ellipse(0, 7, 38, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 5, 37, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Wheels
-    roundedRect(-31, -5, 12, 29, 5, '#20241f');
-    roundedRect(19, -5, 12, 29, 5, '#20241f');
+    ctx.fillStyle = "#24241f";
 
-    // Car body
-    polygon([
-      [-37, 8],
-      [-34, -7],
-      [-22, -16],
-      [-13, -34],
-      [15, -34],
-      [28, -17],
-      [37, -8],
-      [39, 9],
-      [30, 18],
-      [-30, 18]
-    ], color);
+    roundRect(-32, -17, 12, 32, 4);
+    ctx.fill();
 
-    // Windows
-    polygon([
-      [-18, -18],
-      [-11, -30],
-      [12, -30],
-      [22, -17]
-    ], '#d8e4dd');
+    roundRect(20, -17, 12, 32, 4);
+    ctx.fill();
 
-    polygon([
-      [-12, -28],
-      [10, -28],
-      [17, -18],
-      [-17, -18]
-    ], '#8da69b');
+    // Main body
+    ctx.fillStyle = color;
 
-    // Rear lights and bumper
-    roundedRect(-26, 3, 52, 9, 4, accent);
-    roundedRect(-29, -1, 7, 7, 2, '#f7f1d9');
-    roundedRect(22, -1, 7, 7, 2, '#f7f1d9');
+    ctx.beginPath();
+    ctx.moveTo(-29, 10);
+    ctx.lineTo(-24, -10);
+    ctx.lineTo(-17, -24);
+    ctx.lineTo(17, -24);
+    ctx.lineTo(24, -10);
+    ctx.lineTo(29, 10);
+    ctx.lineTo(23, 18);
+    ctx.lineTo(-23, 18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Front windshield
+    ctx.fillStyle = "#343b3b";
+
+    ctx.beginPath();
+    ctx.moveTo(-17, -12);
+    ctx.lineTo(-12, -22);
+    ctx.lineTo(12, -22);
+    ctx.lineTo(17, -12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Hood detail
+    ctx.fillStyle = darkColor;
+
+    ctx.beginPath();
+    ctx.moveTo(-20, -9);
+    ctx.lineTo(20, -9);
+    ctx.lineTo(24, 8);
+    ctx.lineTo(-24, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Headlights
+    ctx.fillStyle = "#fff1c8";
+
+    ctx.fillRect(-22, 9, 8, 4);
+    ctx.fillRect(14, 9, 8, 4);
+
+    // Racing stripe
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.fillRect(-2, -8, 4, 17);
+
+    // Player indicator
+    if (isPlayer) {
+      ctx.fillStyle = "#fffdf7";
+      ctx.font = "bold 8px Manrope, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("YOU", 0, -34);
+    }
 
     ctx.restore();
   }
 
-  /* Racing environment */
 
-  function draw() {
-    if (!width || !height) return;
+  /* =====================================================
+     CARS ON TRACK
+     ===================================================== */
 
-    const w = width;
-    const h = height;
+  function drawCars() {
+    const playerScale = 0.9;
+    const botScale = 0.65;
 
-    ctx.clearRect(0, 0, w, h);
+    const playerX = state.width * 0.39;
+    const botX = state.width * 0.61;
 
-    // Sky
-    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.64);
+    const baseY = state.height * 0.83;
 
-    sky.addColorStop(0, '#b8d2c8');
-    sky.addColorStop(1, '#edf0d9');
+    const movement =
+      state.mode === "running"
+        ? Math.sin(state.animationTime * 0.012) * 2
+        : 0;
 
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, h * 0.66);
-
-    // Hills
-    polygon([
-      [0, h * 0.53],
-      [w * 0.12, h * 0.35],
-      [w * 0.25, h * 0.49],
-      [w * 0.39, h * 0.31],
-      [w * 0.54, h * 0.48],
-      [w * 0.7, h * 0.34],
-      [w * 0.86, h * 0.47],
-      [w, h * 0.32],
-      [w, h * 0.67],
-      [0, h * 0.67]
-    ], '#91ad91');
-
-    // City silhouettes
-    for (let i = 0; i < 17; i++) {
-      const x = i * w / 16;
-      const base = h * 0.55;
-      const buildingHeight = 18 + (i * 37 % 47);
-
-      ctx.fillStyle = i % 2 ? '#819b86' : '#78927e';
-
-      ctx.fillRect(
-        x,
-        base - buildingHeight,
-        Math.max(8, w / 35),
-        buildingHeight
-      );
-    }
-
-    // Sun
-    ctx.fillStyle = '#e9d8a8';
-    ctx.beginPath();
-
-    ctx.arc(
-      w * 0.78,
-      h * 0.18,
-      Math.min(30, w * 0.045),
-      0,
-      Math.PI * 2
-    );
-
-    ctx.fill();
-
-    // Grass
-    polygon([
-      [0, h * 0.58],
-      [w * 0.28, h * 0.58],
-      [w * 0.42, h * 0.66],
-      [0, h]
-    ], '#78966f');
-
-    polygon([
-      [w * 0.72, h * 0.58],
-      [w, h * 0.58],
-      [w, h],
-      [w * 0.58, h * 0.66]
-    ], '#78966f');
-
-    // Perspective road
-    const horizon = h * 0.48;
-
-    polygon([
-      [w * 0.43, horizon],
-      [w * 0.57, horizon],
-      [w * 0.94, h],
-      [w * 0.06, h]
-    ], '#343a35');
-
-    // Road shoulders
-    polygon([
-      [w * 0.405, horizon],
-      [w * 0.43, horizon],
-      [w * 0.06, h],
-      [0, h]
-    ], '#e8dfc7');
-
-    polygon([
-      [w * 0.57, horizon],
-      [w * 0.595, horizon],
-      [w, h],
-      [w * 0.94, h]
-    ], '#e8dfc7');
-
-    // Road edges
-    line(w * 0.43, horizon, w * 0.06, h, '#f7f0db', 2);
-    line(w * 0.57, horizon, w * 0.94, h, '#f7f0db', 2);
-
-    // Animated lane markings
-    for (let i = 0; i < 9; i++) {
-      const t = ((i / 9 + state.roadOffset) % 1);
-
-      const y = horizon +
-        Math.pow(t, 1.7) * (h - horizon);
-
-      const dashHeight = 2 + Math.pow(t, 2) * 19;
-      const dashWidth = 1 + Math.pow(t, 2) * 5;
-
-      line(
-        w / 2,
-        y,
-        w / 2,
-        y + dashHeight,
-        '#eee8d5',
-        dashWidth
-      );
-    }
-
-    // Roadside barriers
-    for (let i = 0; i < 8; i++) {
-      const t = ((i / 8 + state.roadOffset * 1.25) % 1);
-
-      const y = horizon +
-        Math.pow(t, 1.8) * (h - horizon);
-
-      const spread = w *
-        (0.09 + 0.39 * Math.pow(t, 1.8));
-
-      const barrierHeight = 5 + Math.pow(t, 2) * 25;
-
-      roundedRect(
-        w / 2 - spread - 5,
-        y - barrierHeight,
-        5,
-        barrierHeight,
-        2,
-        '#f3eee0'
-      );
-
-      roundedRect(
-        w / 2 + spread,
-        y - barrierHeight,
-        5,
-        barrierHeight,
-        2,
-        '#f3eee0'
-      );
-    }
-
-    // Word gate
-    const gateT = 0.33;
-
-    const gateY = horizon +
-      Math.pow(gateT, 1.7) * (h - horizon);
-
-    const gateWidth = w *
-      (0.09 + 0.35 * Math.pow(gateT, 1.7));
-
-    const gateHeight = 10 + gateT * 25;
-
-    ctx.strokeStyle = '#d5a85f';
-    ctx.lineWidth = 3;
-
-    ctx.beginPath();
-    ctx.moveTo(w / 2 - gateWidth, gateY);
-    ctx.lineTo(w / 2 - gateWidth, gateY - gateHeight);
-    ctx.lineTo(w / 2 + gateWidth, gateY - gateHeight);
-    ctx.lineTo(w / 2 + gateWidth, gateY);
-    ctx.stroke();
-
-    // Word label
-    const currentWord = words[state.wordIndex % words.length];
-
-    ctx.font = `600 ${Math.max(9, Math.min(15, w * 0.018))}px Manrope`;
-    ctx.textAlign = 'center';
-
-    roundedRect(
-      w / 2 - gateWidth * 0.55,
-      gateY - gateHeight - 21,
-      gateWidth * 1.1,
-      19,
-      5,
-      '#fffdf2'
-    );
-
-    ctx.fillStyle = '#26342a';
-
-    ctx.fillText(
-      currentWord,
-      w / 2,
-      gateY - gateHeight - 8
-    );
-
-    // Opponent car
-    const botX = w * 0.58;
-    const playerX = w * 0.43;
-
-    const carScale = Math.max(
-      0.62,
-      Math.min(1.12, w / 650)
-    );
-
+    // Bot car
     drawCar(
       botX,
-      h * 0.70,
-      carScale * 0.76,
-      '#d87558',
-      '#f3c7a6',
-      -0.025
+      baseY - 24 + movement,
+      botScale,
+      COLORS.bot,
+      COLORS.botDark,
+      false
     );
 
     // Player car
     drawCar(
       playerX,
-      h * 0.84,
-      carScale,
-      '#f8f3e6',
-      '#3d7658',
-      Math.sin(state.elapsed * 5) * 0.012
+      baseY + movement,
+      playerScale,
+      COLORS.player,
+      COLORS.playerDark,
+      true
     );
 
-    // Boost trails
-    if (state.boost > 10) {
-      ctx.globalAlpha = Math.min(0.6, state.boost / 120);
+    // Boost trail
+    if (state.mode === "running" && state.boost > 0) {
+      ctx.save();
 
-      for (let i = 0; i < 5; i++) {
-        const x = playerX - 25 + i * 12;
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = "#f5d49b";
 
-        line(
-          x,
-          h * 0.88,
-          x - 4,
-          h * 0.98,
-          '#d6ead8',
-          2
-        );
-      }
+      ctx.beginPath();
+      ctx.moveTo(playerX - 13, baseY + 18);
+      ctx.lineTo(playerX + 13, baseY + 18);
+      ctx.lineTo(playerX + 7, baseY + 18 + random(10, 24));
+      ctx.lineTo(playerX - 7, baseY + 18 + random(10, 24));
+      ctx.closePath();
+      ctx.fill();
 
-      ctx.globalAlpha = 1;
+      ctx.restore();
     }
-
-    // Track label
-    ctx.textAlign = 'left';
-    ctx.font = '500 9px DM Mono';
-    ctx.fillStyle = '#ffffffaa';
-
-    ctx.fillText('VT / GRAND CIRCUIT', 14, h - 14);
   }
 
-  /* HUD */
 
-  function updateHud() {
-    const elapsed =
-      state.running || state.finished ? state.elapsed : 0;
+  /* =====================================================
+     COMPLETE SCENE
+     ===================================================== */
 
-    const minutes = String(
-      Math.floor(elapsed / 60)
-    ).padStart(2, '0');
+  function draw() {
+    if (!ctx || !state.width || !state.height) return;
 
-    const seconds = (elapsed % 60)
-      .toFixed(1)
-      .padStart(4, '0');
-
-    $('timeValue').textContent = `${minutes}:${seconds}`;
-
-    $('wpmValue').textContent = elapsed > 0
-      ? Math.round(state.correct / (elapsed / 60))
-      : '0';
-
-    const total = state.correct + state.errors;
-
-    $('accuracyValue').textContent = total
-      ? `${Math.round(state.correct / total * 100)}%`
-      : '100%';
-
-    $('boostValue').textContent =
-      `${Math.round(state.boost)}%`;
-
-    $('youProgress').textContent =
-      `${Math.round(state.progress)}%`;
-
-    $('botProgress').textContent =
-      `${Math.round(state.botProgress)}%`;
-
-    $('distanceLabel').textContent =
-      `${Math.round(state.progress)}% COMPLETE`;
-  }
-
-  function renderWords() {
-    const done = words.slice(
-      Math.max(0, state.wordIndex - 2),
-      state.wordIndex
+    ctx.clearRect(
+      0,
+      0,
+      state.width,
+      state.height
     );
 
-    $('wordTrack').innerHTML =
-      done.map(word =>
-        `<span class="word-done">${word}</span>`
-      ).join('') +
-
-      `<span class="word-current">${words[state.wordIndex % words.length]}</span>` +
-
-      words.slice(state.wordIndex + 1, state.wordIndex + 3)
-        .map(word => `<span>${word}</span>`)
-        .join('');
+    drawSky();
+    drawHills();
+    drawBuildings();
+    drawRoad();
+    drawCurbs();
+    drawTrees();
+    drawGate();
+    drawCars();
   }
 
-  /* Race controls */
 
-  function startCountdown() {
-    if (state.running || state.countdown) return;
+  /* =====================================================
+     WORD DISPLAY
+     ===================================================== */
 
-    state.countdownValue = 3;
+  function updateWordDisplay() {
+    const current = WORDS[state.wordIndex];
 
-    $('countdownOverlay').hidden = false;
-    $('countdownNumber').textContent = '3';
-    $('raceStatus').textContent = 'GET READY';
+    if (!current) return;
 
-    state.countdown = setInterval(() => {
-      state.countdownValue--;
+    const previous = WORDS
+      .slice(0, state.wordIndex)
+      .slice(-3);
 
-      if (state.countdownValue > 0) {
-        $('countdownNumber').textContent =
-          state.countdownValue;
-      } else if (state.countdownValue === 0) {
-        $('countdownNumber').textContent = 'GO!';
-      } else {
-        clearInterval(state.countdown);
-        state.countdown = null;
+    el.wordTrack.innerHTML = "";
 
-        $('countdownOverlay').hidden = true;
-
-        state.running = true;
-        state.startedAt = performance.now();
-        state.lastFrame = state.startedAt;
-
-        $('raceStatus').textContent = 'RACE IN PROGRESS';
-        $('raceInput').disabled = false;
-        $('raceInput').focus();
-        $('startButton').hidden = true;
-
-        $('raceHelp').textContent =
-          'Type the highlighted word and press Space to clear the gate.';
-      }
-    }, 700);
-  }
-
-  function finish() {
-    state.running = false;
-    state.finished = true;
-
-    $('raceInput').disabled = true;
-
-    $('finishTitle').textContent =
-      state.progress >= 100
-        ? 'You won the race!'
-        : 'Race complete';
-
-    $('finishSummary').textContent =
-      `${Math.round(state.correct / (Math.max(state.elapsed, 1) / 60))} WPM · ${$('accuracyValue').textContent} accuracy`;
-
-    $('finishOverlay').hidden = false;
-    $('raceStatus').textContent = 'FINISH LINE CROSSED';
-  }
-
-  function reset() {
-    if (state.countdown) {
-      clearInterval(state.countdown);
-    }
-
-    Object.assign(state, {
-      running: false,
-      paused: false,
-      finished: false,
-      startedAt: 0,
-      elapsed: 0,
-      wordIndex: 0,
-      input: '',
-      correct: 0,
-      errors: 0,
-      boost: 0,
-      progress: 0,
-      botProgress: 0,
-      roadOffset: 0,
-      countdown: null
+    previous.forEach((word) => {
+      const span = document.createElement("span");
+      span.className = "word-done";
+      span.textContent = word;
+      el.wordTrack.appendChild(span);
     });
 
-    $('countdownOverlay').hidden = true;
-    $('finishOverlay').hidden = true;
+    const active = document.createElement("span");
+    active.className = "word-current";
+    active.textContent = current;
 
-    $('raceInput').value = '';
-    $('raceInput').disabled = true;
+    el.wordTrack.appendChild(active);
+  }
 
-    $('startButton').hidden = false;
-    $('pauseButton').textContent = 'Ⅱ Pause';
 
-    $('raceStatus').textContent = 'READY ON THE GRID';
+  /* =====================================================
+     STATS
+     ===================================================== */
 
-    $('raceHelp').textContent =
-      'Complete each word accurately to build speed. A typo slows your boost.';
+  function getWPM() {
+    if (!state.elapsed) return 0;
 
-    renderWords();
-    updateHud();
+    const minutes = state.elapsed / 60000;
+
+    return Math.round(
+      (state.correctChars / 5) / minutes
+    );
+  }
+
+  function getAccuracy() {
+    if (!state.totalChars) return 100;
+
+    return Math.round(
+      (state.correctChars / state.totalChars) * 100
+    );
+  }
+
+  function formatTime(milliseconds) {
+    const totalSeconds = Math.floor(milliseconds / 1000);
+
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    return (
+      String(minutes).padStart(2, "0") +
+      ":" +
+      String(seconds).padStart(2, "0")
+    );
+  }
+
+  function updateStats() {
+    el.time.textContent = formatTime(state.elapsed);
+    el.wpm.textContent = getWPM();
+    el.accuracy.textContent = `${getAccuracy()}%`;
+    el.boost.textContent = `${Math.round(state.boost)}%`;
+
+    el.playerProgress.textContent =
+      `${Math.round(state.playerProgress)}%`;
+
+    el.botProgress.textContent =
+      `${Math.round(state.botProgress)}%`;
+
+    el.distance.textContent =
+      `${Math.round(state.playerProgress)}% COMPLETE`;
+  }
+
+
+  /* =====================================================
+     INPUT VALIDATION
+     ===================================================== */
+
+  function handleInput() {
+    if (state.mode !== "running") return;
+
+    const value = el.input.value.toLowerCase();
+    const target = WORDS[state.wordIndex];
+
+    if (!target) return;
+
+    // Ignore spaces and unsupported characters
+    if (!/^[a-z]*$/.test(value)) {
+      el.input.value = value.replace(/[^a-z]/g, "");
+      return;
+    }
+
+    // Count newly entered characters
+    const oldValue = state.typed;
+    const commonLength = Math.min(oldValue.length, value.length);
+
+    let samePrefix = 0;
+
+    while (
+      samePrefix < commonLength &&
+      oldValue[samePrefix] === value[samePrefix]
+    ) {
+      samePrefix++;
+    }
+
+    // Count removed/replaced characters as editing, not new input
+    if (samePrefix < oldValue.length) {
+      state.totalChars += oldValue.length - samePrefix;
+      state.errors += oldValue.length - samePrefix;
+    }
+
+    const newCharacters = value.slice(samePrefix);
+
+    for (const character of newCharacters) {
+      state.totalChars++;
+
+      const position = value.indexOf(character);
+
+      // Compare each newly entered character with its target position
+      const index = newCharacters.indexOf(character) + samePrefix;
+
+      if (character === target[index]) {
+        state.correctChars++;
+      } else {
+        state.errors++;
+      }
+    }
+
+    state.typed = value;
+
+    // Prevent typing beyond the word
+    if (value.length > target.length) {
+      el.input.value = target.slice(0, target.length);
+      state.typed = el.input.value;
+      return;
+    }
+
+    // Complete word
+    if (value === target) {
+      completeWord();
+    }
+
+    updateStats();
+  }
+
+
+  /* =====================================================
+     WORD COMPLETION
+     ===================================================== */
+
+  function completeWord() {
+    state.playerProgress = Math.min(
+      100,
+      ((state.wordIndex + 1) / TOTAL_WORDS) * 100
+    );
+
+    state.boost = clamp(
+      state.boost + 12,
+      0,
+      100
+    );
+
+    state.wordIndex++;
+
+    state.typed = "";
+    el.input.value = "";
+
+    if (state.wordIndex >= TOTAL_WORDS) {
+      finishRace();
+      return;
+    }
+
+    updateWordDisplay();
+
+    el.help.textContent =
+      "Good shift! Keep your rhythm and clear the next gate.";
+
+    updateStats();
     draw();
   }
 
-  /* Event listeners */
+  /* =====================================================
+     COMPUTER OPPONENT
+     ===================================================== */
 
-  $('startButton').addEventListener(
-    'click',
-    startCountdown
-  );
+  function updateBot(delta) {
+    if (state.mode !== "running") return;
 
-  $('restartButton').addEventListener(
-    'click',
-    reset
-  );
+    const wordsPerMillisecond = BOT_WPM / 60000;
 
-  $('pauseButton').addEventListener('click', () => {
-    if (!state.running && !state.paused) return;
+    const progressPerMillisecond =
+      (wordsPerMillisecond / TOTAL_WORDS) * 100;
 
-    state.paused = !state.paused;
+    state.botProgress = Math.min(
+      100,
+      state.botProgress +
+        progressPerMillisecond * delta
+    );
+  }
 
-    $('pauseButton').textContent =
-      state.paused ? '▶ Resume' : 'Ⅱ Pause';
 
-    $('raceStatus').textContent =
-      state.paused ? 'RACE PAUSED' : 'RACE IN PROGRESS';
+  /* =====================================================
+     GAME TIMER
+     ===================================================== */
 
-    if (!state.paused) {
-      state.lastFrame = performance.now();
-      $('raceInput').focus();
-    }
-  });
+  function updateTimer(now) {
+    if (state.mode !== "running") return;
 
-  // Typing input
-  $('raceInput').addEventListener('input', (event) => {
-    if (!state.running || state.paused) return;
+    state.elapsed = now - state.startedAt;
+  }
 
-    state.input = event.target.value;
 
-    const target = words[state.wordIndex % words.length];
+  /* =====================================================
+     FINISH
+     ===================================================== */
 
-    if (!target.startsWith(state.input)) {
-      state.errors++;
-      state.boost = Math.max(0, state.boost - 7);
+  function finishRace() {
+    state.mode = "finished";
+    state.playerProgress = 100;
 
-      $('raceInput').classList.add('input-error');
+    el.input.disabled = true;
+    el.pause.disabled = true;
+    el.start.disabled = false;
 
-      setTimeout(() => {
-        $('raceInput').classList.remove('input-error');
-      }, 140);
-    }
-  });
+    const playerWon =
+      state.playerProgress >= state.botProgress;
 
-  // Complete a word using Space
-  $('raceInput').addEventListener('keydown', (event) => {
-    if (event.key !== ' ') return;
+    el.finishTitle.textContent = playerWon
+      ? "You won the race!"
+      : "Nova takes the lead!";
 
-    event.preventDefault();
+    el.finishSummary.textContent =
+      `You finished at ${getWPM()} WPM with ${getAccuracy()}% accuracy in ${formatTime(state.elapsed)}.`;
 
-    if (!state.running || state.paused) return;
+    el.finish.hidden = false;
+    el.status.textContent = "FINISH LINE CROSSED";
 
-    const target = words[state.wordIndex % words.length];
+    el.help.textContent =
+      "Race complete. Ready for another run?";
 
-    if (state.input.trim() === target) {
-      state.correct++;
-      state.wordIndex++;
+    updateStats();
+  }
 
-      state.boost = Math.min(100, state.boost + 13);
-      state.progress = Math.min(100, state.progress + 7.2);
 
-      renderWords();
+  /* =====================================================
+     COUNTDOWN
+     ===================================================== */
 
-      $('raceInput').value = '';
-      state.input = '';
+  function startCountdown() {
+    clearInterval(state.countdownTimer);
 
-      if (state.progress >= 100) {
-        finish();
-      }
-    } else {
-      state.errors++;
-      state.boost = Math.max(0, state.boost - 9);
+    state.mode = "countdown";
+    el.countdown.hidden = false;
+    el.start.disabled = true;
+    el.pause.disabled = true;
+    el.input.disabled = true;
 
-      $('raceHelp').textContent =
-        'Not quite — finish the highlighted word accurately.';
-    }
-  });
+    let count = 3;
 
-  /* Game loop */
+    el.countdownNumber.textContent = count;
+    el.status.textContent = "GET READY";
 
-  function frame(now) {
-    requestAnimationFrame(frame);
+    state.countdownTimer = setInterval(() => {
+      count--;
 
-    if (state.running && !state.paused) {
-      const delta = Math.min(
-        (now - state.lastFrame) / 1000,
-        0.05
-      );
-
-      state.elapsed = (now - state.startedAt) / 1000;
-
-      state.roadOffset = (
-        state.roadOffset +
-        delta * (0.12 + state.boost / 230)
-      ) % 1;
-
-      state.boost = Math.max(
-        0,
-        state.boost - delta * 3.2
-      );
-
-      // Fixed-speed computer opponent
-      state.botProgress = Math.min(
-        100,
-        state.botProgress + delta * (38 / 60) * 7.2
-      );
-
-      if (
-        state.botProgress >= 100 &&
-        state.progress < 100
-      ) {
-        state.running = false;
-        state.finished = true;
-
-        $('raceInput').disabled = true;
-
-        $('finishTitle').textContent = 'Nova takes the win';
-        $('finishSummary').textContent =
-          'Good race. Try again and build your speed.';
-
-        $('finishOverlay').hidden = false;
-        $('raceStatus').textContent = 'RACE FINISHED';
+      if (count > 0) {
+        el.countdownNumber.textContent = count;
+        return;
       }
 
-      updateHud();
+      if (count === 0) {
+        el.countdownNumber.textContent = "GO";
+        return;
+      }
+
+      clearInterval(state.countdownTimer);
+
+      el.countdown.hidden = true;
+
+      beginRace();
+    }, 850);
+  }
+
+
+  /* =====================================================
+     START
+     ===================================================== */
+
+  function beginRace() {
+    state.mode = "running";
+
+    state.startedAt = performance.now() - state.elapsed;
+    state.lastFrame = performance.now();
+
+    el.status.textContent = "RACE IN PROGRESS";
+    el.input.disabled = false;
+    el.pause.disabled = false;
+    el.start.disabled = true;
+
+    el.help.textContent =
+      "Type the highlighted word to accelerate.";
+
+    el.input.focus();
+  }
+
+
+  function startRace() {
+    if (state.mode === "running" || state.mode === "countdown") {
+      return;
     }
+
+    if (state.mode === "paused") {
+      resumeRace();
+      return;
+    }
+
+    if (state.mode === "finished") {
+      resetRace();
+    }
+
+    startCountdown();
+  }
+
+
+  /* =====================================================
+     PAUSE / RESUME
+     ===================================================== */
+
+  function pauseRace() {
+    if (state.mode !== "running") return;
+
+    state.mode = "paused";
+
+    el.input.disabled = true;
+    el.pause.textContent = "▶ Resume";
+    el.status.textContent = "RACE PAUSED";
+
+    el.help.textContent =
+      "Race paused. Resume when you're ready.";
+
+    el.start.disabled = false;
+    el.start.textContent = "Resume race";
+  }
+
+
+  function resumeRace() {
+    if (state.mode !== "paused") return;
+
+    state.mode = "running";
+
+    state.startedAt = performance.now() - state.elapsed;
+    state.lastFrame = performance.now();
+
+    el.input.disabled = false;
+    el.input.focus();
+
+    el.pause.textContent = "Ⅱ Pause";
+    el.status.textContent = "RACE IN PROGRESS";
+
+    el.start.disabled = true;
+    el.start.textContent = "Start race";
+
+    el.help.textContent =
+      "Keep typing to accelerate.";
+  }
+
+
+  /* =====================================================
+     RESET
+     ===================================================== */
+
+  function resetRace() {
+    clearInterval(state.countdownTimer);
+
+    state.mode = "ready";
+    state.wordIndex = 0;
+
+    state.startedAt = 0;
+    state.elapsed = 0;
+
+    state.correctChars = 0;
+    state.totalChars = 0;
+    state.errors = 0;
+
+    state.typed = "";
+
+    state.botProgress = 0;
+    state.playerProgress = 0;
+
+    state.boost = 0;
+
+    state.roadOffset = 0;
+    state.animationTime = 0;
+
+    el.input.value = "";
+    el.input.disabled = true;
+
+    el.start.disabled = false;
+    el.start.textContent = "Start race";
+
+    el.pause.disabled = true;
+    el.pause.textContent = "Ⅱ Pause";
+
+    el.status.textContent = "READY ON THE GRID";
+
+    el.countdown.hidden = true;
+    el.finish.hidden = true;
+
+    el.help.textContent =
+      "Complete each word accurately to build speed.";
+
+    updateWordDisplay();
+    updateStats();
+    draw();
+  }
+
+
+  /* =====================================================
+     ANIMATION LOOP
+     ===================================================== */
+
+  function animate(now) {
+    const delta = Math.min(
+      now - (state.lastFrame || now),
+      50
+    );
 
     state.lastFrame = now;
+
+    if (state.mode === "running") {
+      state.animationTime = now;
+
+      state.roadOffset += delta * (
+        0.04 + state.boost * 0.001
+      );
+
+      updateTimer(now);
+      updateBot(delta);
+      updateStats();
+
+      if (state.botProgress >= 100 && state.playerProgress < 100) {
+        // The opponent finishes first, but the player can still finish.
+        el.status.textContent = "NOVA HAS FINISHED";
+      }
+    }
+
     draw();
+
+    requestAnimationFrame(animate);
   }
 
-  /* Initialise */
 
-  window.addEventListener('resize', resize);
+  /* =====================================================
+     EVENTS
+     ===================================================== */
 
-  renderWords();
-  resize();
-  updateHud();
+  el.input.addEventListener("input", handleInput);
 
-  requestAnimationFrame(frame);
+  el.start.addEventListener("click", () => {
+    if (state.mode === "paused") {
+      resumeRace();
+    } else {
+      startRace();
+    }
+  });
+
+  el.pause.addEventListener("click", pauseRace);
+
+  el.restart.addEventListener("click", resetRace);
+
+
+  /* =====================================================
+     INITIALIZE
+     ===================================================== */
+
+  resetRace();
+  resizeCanvas();
+
+  requestAnimationFrame(animate);
+
 })();
