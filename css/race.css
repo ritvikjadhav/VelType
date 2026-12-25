@@ -1,0 +1,522 @@
+
+:root {
+  --race-road: #343832;
+  --race-road-line: #f6f0df;
+  --race-accent: #3d7658;
+}
+
+.race-shell {
+  min-height: 100vh;
+}
+
+.race-main {
+  width: min(1180px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 52px 0 28px;
+}
+
+/* Heading */
+
+.race-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 25px;
+}
+
+.race-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 10px "DM Mono", monospace;
+  letter-spacing: .14em;
+  color: var(--muted);
+}
+
+.race-kicker i,
+.live-pill i,
+.mode-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  display: inline-block;
+}
+
+.race-heading h1 {
+  font-size: clamp(38px, 6vw, 64px);
+  line-height: 1.03;
+  letter-spacing: -.065em;
+  margin: 12px 0 9px;
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.race-heading h1 em {
+  font-family: "Playfair Display", serif;
+  font-weight: 600;
+  color: var(--success);
+  letter-spacing: -.045em;
+}
+
+.race-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.race-mode {
+  font: 500 10px "DM Mono", monospace;
+  letter-spacing: .08em;
+  color: var(--muted);
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.mode-separator {
+  padding: 0 7px;
+  color: var(--soft);
+}
+
+/* Racing stage */
+
+.race-stage {
+  height: clamp(270px, 39vw, 440px);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: #dce5d8;
+  isolation: isolate;
+}
+
+.race-stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.stage-topline,
+.stage-bottomline {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  font: 500 9px "DM Mono", monospace;
+  letter-spacing: .12em;
+  color: #fff;
+  text-shadow: 0 1px 5px #18231c88;
+}
+
+.stage-topline {
+  top: 16px;
+}
+
+.stage-bottomline {
+  bottom: 15px;
+}
+
+.live-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #17221dcc;
+  padding: 8px 11px;
+  border-radius: 99px;
+}
+
+.live-pill i {
+  background: #8fd0a5;
+  box-shadow: 0 0 10px #8fd0a5;
+}
+
+.pause-button {
+  pointer-events: auto;
+  border: 1px solid #ffffff66;
+  background: #17221d99;
+  color: #fff;
+  border-radius: 99px;
+  padding: 8px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Countdown and finish */
+
+.countdown-overlay,
+.finish-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: #17221d99;
+  color: #fff;
+  backdrop-filter: blur(4px);
+}
+
+.countdown-overlay[hidden],
+.finish-overlay[hidden] {
+  display: none;
+}
+
+.countdown-overlay strong {
+  font: 800 clamp(65px, 12vw, 110px) Manrope;
+  line-height: 1;
+}
+
+.countdown-overlay span {
+  font: 500 10px "DM Mono";
+  letter-spacing: .2em;
+  margin-top: 10px;
+}
+
+.finish-overlay h2 {
+  font-size: clamp(30px, 5vw, 48px);
+  margin: 12px 0 4px;
+}
+
+.finish-overlay p {
+  color: #e2e8df;
+  margin: 0 0 20px;
+}
+
+/* Dashboard */
+
+.race-dashboard {
+  display: grid;
+  grid-template-columns: 1fr 270px;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.race-stats,
+.race-standings,
+.typing-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+}
+
+.race-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 18px 8px;
+}
+
+.race-stat {
+  padding: 0 18px;
+  border-right: 1px solid var(--border);
+}
+
+.race-stat:last-child {
+  border: 0;
+}
+
+.race-stat span,
+.race-input-label {
+  display: block;
+  color: var(--muted);
+  font: 500 9px "DM Mono";
+  letter-spacing: .13em;
+}
+
+.race-stat strong {
+  display: block;
+  color: var(--ink);
+  font: 700 25px "DM Mono";
+  margin-top: 7px;
+}
+
+/* Standings */
+
+.race-standings {
+  padding: 14px 16px;
+}
+
+.standings-title {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font: 500 9px "DM Mono";
+  letter-spacing: .12em;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border);
+}
+
+.racer-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.racer-row strong {
+  margin-left: auto;
+  font: 500 11px "DM Mono";
+}
+
+.racer-row small {
+  display: block;
+  color: var(--muted);
+  font: 9px "DM Mono";
+  margin-top: 2px;
+}
+
+.racer-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.player-swatch {
+  background: #f4f1e7;
+  border: 2px solid #3d7658;
+}
+
+.bot-swatch {
+  background: #df795b;
+}
+
+/* Typing panel */
+
+.typing-panel {
+  margin-top: 16px;
+  padding: 22px;
+}
+
+.typing-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 15px;
+}
+
+.typing-panel h2 {
+  font-size: 19px;
+  letter-spacing: -.04em;
+  margin: 5px 0 0;
+  color: var(--ink);
+}
+
+.keyboard-hint {
+  font: 9px "DM Mono";
+  letter-spacing: .1em;
+  color: var(--muted);
+}
+
+.word-track {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 21px 0 16px;
+  min-height: 35px;
+}
+
+.word-track span {
+  font: 500 13px "DM Mono";
+  padding: 8px 11px;
+  border-radius: 7px;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+
+.word-track .word-current {
+  background: var(--ink);
+  color: var(--bg);
+  outline: 2px solid var(--success);
+  outline-offset: 2px;
+}
+
+.word-track .word-done {
+  color: var(--success);
+  background: color-mix(
+    in srgb,
+    var(--success) 10%,
+    var(--surface)
+  );
+}
+
+/* Input */
+
+.race-input-wrap {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.race-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 14px 15px;
+  font: 13px "DM Mono";
+  outline: none;
+}
+
+.race-input-wrap input:focus {
+  border-color: var(--success);
+  box-shadow: 0 0 0 3px color-mix(
+    in srgb,
+    var(--success) 13%,
+    transparent
+  );
+}
+
+.race-input-wrap input:disabled {
+  opacity: .6;
+}
+
+.race-primary {
+  border: 0;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--bg);
+  padding: 0 18px;
+  font: 700 12px Manrope;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.race-primary span {
+  margin-left: 10px;
+}
+
+.race-primary:hover {
+  background: var(--success);
+}
+
+.race-help {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Footer */
+
+.race-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 22px 2px 0;
+  color: var(--muted);
+  font: 9px "DM Mono";
+  letter-spacing: .08em;
+}
+
+.race-footer i {
+  padding: 0 5px;
+  color: var(--success);
+}
+
+.race-footer a {
+  color: var(--muted);
+  text-decoration: none;
+  letter-spacing: 0;
+}
+
+/* Responsive */
+
+@media (max-width: 760px) {
+  .race-main {
+    width: min(100% - 28px, 1180px);
+    padding-top: 35px;
+  }
+
+  .race-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .race-mode {
+    font-size: 9px;
+  }
+
+  .race-dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  .race-stage {
+    height: 300px;
+    border-radius: 13px;
+  }
+
+  .race-stats {
+    padding: 14px 2px;
+  }
+
+  .race-stat {
+    padding: 0 10px;
+  }
+
+  .race-stat strong {
+    font-size: 20px;
+  }
+
+  .race-stat span {
+    font-size: 8px;
+  }
+
+  .typing-panel {
+    padding: 17px;
+  }
+
+  .typing-panel-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .keyboard-hint {
+    display: none;
+  }
+
+  .race-input-wrap {
+    flex-direction: column;
+  }
+
+  .race-input-wrap input {
+    min-height: 48px;
+  }
+
+  .race-primary {
+    min-height: 46px;
+  }
+
+  .race-footer {
+    font-size: 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .race-stat {
+    padding: 0 7px;
+  }
+
+  .race-stat strong {
+    font-size: 17px;
+  }
+
+  .stage-topline,
+  .stage-bottomline {
+    left: 11px;
+    right: 11px;
+  }
+
+  .race-heading h1 {
+    font-size: 40px;
+  }
+}
