@@ -61,14 +61,15 @@ function pause() {
 function race(words, rivals) {
   reset();
   // words arrive from another player, so accept plain letters only
-  S.words = words.filter(w => /^[a-z]+$/.test(w)); S.total = S.words.join("").length;
+  S.words = words.filter(w => typeof w === "string" && /^[a-z]+$/.test(w)); S.total = S.words.join("").length;
   S.rivals = rivals.map((r, k) => ({ ...r, lane: LANES[k] }));
   go();
 }
 function progress({ id, chars, end }) {
   const r = S.rivals.find(r => r.id === id); if (!r) return;
   r.target = Math.min(S.total, Math.max(0, +chars || 0));
-  if (end > 0) { r.end = +end; r.chars = S.total; }
+  // ignore finish times faster than 250 WPM
+ if (Number.isFinite(end) && end >= S.total * 12 / 250) { r.end = +end; r.chars = S.total; }
   if (S.phase === "over") title();
 }
 
