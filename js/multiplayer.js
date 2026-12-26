@@ -47,7 +47,9 @@ export function initMultiplayer(game) {
     let found = hosting;
 
     channel.on("presence", { event: "sync" }, () => {
-      players = Object.values(channel.presenceState()).map(v => v[0]).sort((a, b) => a.at - b.at);
+      players = Object.values(channel.presenceState()).map(v => v[0])
+ .filter(p => typeof p?.id === "string" && typeof p.name === "string" && p.at >= 0)
+ .map(p => ({ ...p, name: p.name.slice(0, 10) })).sort((a, b) => a.at - b.at);
       // names label the cars, so keep them unique
       const seen = {}; players.forEach(p => { seen[p.name] = (seen[p.name] || 0) + 1; if (seen[p.name] > 1) p.name += " " + seen[p.name]; });
       if (!players.some(p => p.id === myId)) return;
@@ -59,7 +61,7 @@ export function initMultiplayer(game) {
     });
     channel.on("presence", { event: "join" }, () => { if (ready[myId]) send("ready", { ready: true }); });
     channel.on("broadcast", { event: "ready" }, ({ payload }) => { ready[payload.id] = payload.ready; draw(); });
-    channel.on("broadcast", { event: "start" }, ({ payload }) => begin(payload));
+    channel.on("broadcast", { event: "start" }, ({ payload }) => { if (payload.id === players[0]?.id) begin(payload); });
     channel.on("broadcast", { event: "progress" }, ({ payload }) => game.progress(payload));
     channel.subscribe(async status => {
       if (status === "SUBSCRIBED") {
@@ -71,7 +73,8 @@ export function initMultiplayer(game) {
   }
 
   function begin({ words, ids }) {
-    if (!ids.includes(myId)) return;
+    if (!Array.isArray(ids) || !ids.includes(myId)) return;
+ if (!Array.isArray(words) || !words.length || words.length > 50 || !words.every(w => typeof w === "string" && /^[a-z]+$/.test(w))) return;
     lastChars = -1; ready = {};
     const rivals = players.map((p, i) => ({ id: p.id, name: p.name, color: COLORS[i % 3] }))
       .filter(p => p.id !== myId && ids.includes(p.id)).map(p => ({ ...p, chars: 0, target: 0, end: 0 }));
