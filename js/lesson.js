@@ -1,1218 +1,139 @@
-/* VELTYPE — LESSON */
+// VelType lesson page
+"use strict";
 (() => {
-    "use strict";
+  const $ = id => document.getElementById(id);
+  const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+  const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const pad = n => String(n).padStart(2, "0");
+  const KEY = "veltypeLessonProgress";
+  const lesson = lessons.find(l => l.id === parseInt(new URLSearchParams(location.search).get("lesson"), 10)) || lessons[0];
+  if (lesson.id > 1 && VT.load(KEY, {})[lesson.id - 1]?.completed !== true) return location.replace("learn.html");
 
-    /* =========================================================
-       DOM
-       ========================================================= */
+  const display = $("typingDisplay"), tabs = $("exerciseTabs"), keys = document.createElement("textarea");
+  const total = lesson.exercises.length;
+  let index, text, chars, pos, errors, banked, started, ticker, nextUp, done, results = [];
 
-    const $ = id => document.getElementById(id);
+  const seconds = () => (banked + (started ? Date.now() - started : 0)) / 1000;
+  const score = (ok, bad, secs) => ({
+    wpm: secs ? Math.round(ok * 12 / secs) : 0,
+    accuracy: ok + bad ? Math.round(ok / (ok + bad) * 100) : 100
+  });
+  const status = (type, message) => { $("practiceStatus").className = `practice-status ${type}`.trim(); set("practiceMessage", message); };
+  const focus = () => { if (!done) keys.focus({ preventScroll: true }); };
+  const stats = () => {
+    const s = score(pos, errors, seconds());
+    set("wpm", s.wpm); set("accuracy", s.accuracy + "%"); set("errors", errors);
+    set("characterCount", `${pos} / ${text.length}`);
+    set("timer", `${pad(seconds() / 60 | 0)}:${pad(seconds() % 60 | 0)}`);
+  };
+  const progress = () => {
+    const n = index + (done ? 1 : 0);
+    set("exerciseProgress", `${n} / ${total}`);
+    $("lessonProgressBar").style.width = n / total * 100 + "%";
+  };
+  const stop = () => {
+    clearInterval(ticker);
+    if (!started) return false;
+    banked += Date.now() - started;
+    started = 0;
+    return true;
+  };
 
-    const els = {
-        level: $("lessonLevel"),
-        number: $("lessonNumber"),
-        title: $("lessonTitle"),
-        description: $("lessonDescription"),
-        difficulty: $("lessonDifficulty"),
-        duration: $("lessonDuration"),
+  function load(i) {
+    stop(); clearTimeout(nextUp);
+    if (i === 0) results = [];
+    index = i; text = lesson.exercises[i];
+    pos = errors = banked = 0; done = false;
+    display.hidden = false; $("completionCard").hidden = true;
+    display.innerHTML = [...text].map((c, n) =>
+      `<span class="char${n ? "" : " current"}"> ${c === " " ? "&nbsp;" : c === "\n" ? "↵" : esc(c)} </span>`).join(" ");
+    chars = display.children;
+    [...tabs.children].forEach((t, n) => { t.classList.toggle("active", n === i); t.disabled = n > i; });
+    status("", "Waiting for input"); stats(); progress(); focus();
+  }
 
-        guide: $("guideContent"),
-        guideSection: $("guideSection"),
-        guideTitle: $("guideTitle"),
+  function type(key) {
+    if (done) return;
+    if (!started) { started = Date.now(); clearInterval(ticker); ticker = setInterval(stats, 250); }
+    const char = chars[pos];
+    if (key === text[pos]) {
+      char.className = "char correct";
+      if (++pos === text.length) return complete();
+      chars[pos].classList.add("current");
+      status("active", "Typing...");
+    } else {
+      errors++;
+      const expected = { " ": "SPACE", "\n": "ENTER" }[text[pos]] || text[pos];
+      status("error", `Expected "${expected}"`);
+      for (const [el, name] of [[char, "wrong"], [display, "typing-error-pulse"]]) {
+        el.classList.remove(name); void el.offsetWidth; el.classList.add(name);
+      }
+      setTimeout(() => char.classList.remove("wrong"), 260);
+    }
+    stats();
+  }
 
-        practiceTitle: $("practiceTitle"),
-        tabs: $("exerciseTabs"),
-        display: $("typingDisplay"),
+  function complete() {
+    stop(); done = true;
+    results[index] = { ok: pos, errors, secs: Math.max(seconds(), 1) };
+    tabs.children[index].classList.add("complete");
+    status("active", "Exercise complete ✓"); stats(); progress();
 
-        count: $("characterCount"),
-        wpm: $("wpm"),
-        accuracy: $("accuracy"),
-        errors: $("errors"),
-        timer: $("timer"),
-
-        status: $("practiceStatus"),
-        message: $("practiceMessage"),
-
-        progress: $("lessonProgressBar"),
-        exerciseProgress: $("exerciseProgress"),
-
-        reset: $("resetExercise"),
-
-        completion: $("completionCard"),
-        completionText: $("completionText"),
-        finalWpm: $("finalWpm"),
-        finalAccuracy: $("finalAccuracy"),
-        finalErrors: $("finalErrors"),
-
-        retry: $("retryLesson"),
-
-        next: $("nextLesson"),
-        previous: $("previousLesson"),
-        nextBottom: $("nextLessonBottom"),
-
-        previousTitle: $("previousTitle"),
-        nextTitle: $("nextTitle")
+    const sum = k => results.reduce((t, r) => t + (r?.[k] || 0), 0);
+    const last = index === total - 1;
+    const final = last ? score(sum("ok"), sum("errors"), sum("secs")) : score(pos, errors, results[index].secs);
+    const saved = VT.load(KEY, {}), old = saved[lesson.id] || {}, now = new Date().toISOString();
+    const count = Math.max(old.completedExercises || 0, index + 1);
+    saved[lesson.id] = {
+      ...old, ...final, errors: last ? sum("errors") : errors,
+      lessonId: lesson.id, title: lesson.title, level: lesson.level,
+      totalExercises: total, completedExercises: count, completed: count >= total,
+      updatedAt: now, ...(last && { completedAt: now })
     };
-
-    /* =========================================================
-       LESSON
-       lessondata.js provides the lessons array.
-       ========================================================= */
-
-    const params = new URLSearchParams(window.location.search);
-    const requestedLesson = Number.parseInt(
-        params.get("lesson"),
-        10
-    );
-
-    const lessonId =
-        Number.isInteger(requestedLesson) && requestedLesson > 0
-            ? requestedLesson
-            : 1;
-
-    const lesson =
-        lessons.find(item => item.id === lessonId) || lessons[0];
-
-    /* =========================================================
-       STORAGE
-       ========================================================= */
-
-    const STORAGE_KEY = "veltypeLessonProgress";
-
-    /* =========================================================
-       TYPING STATE
-       ========================================================= */
-
-    let exerciseIndex = 0;
-    let currentText = "";
-    let position = 0;
-    let errors = 0;
-    let correct = 0;
-
-    let startedAt = null;
-    let timerId = null;
-
-    let finished = false;
-    let completionShown = false;
-
-    /* =========================================================
-       INITIALIZATION
-       ========================================================= */
-
-    function init() {
-        if (!lesson) {
-            console.error("VelType: lesson not found.");
-            return;
-        }
-
-        if (!els.display || !els.tabs) {
-            console.warn(
-                "VelType: required lesson elements are missing."
-            );
-            return;
-        }
-
-        renderLesson();
-        renderExercises();
-        setupEvents();
-        setupNavigation();
-        loadExercise(0);
-    }
-
-    /* =========================================================
-       LESSON INFORMATION
-       ========================================================= */
-
-    function renderLesson() {
-        setText(els.level, lesson.level);
-
-        setText(
-            els.number,
-            `LESSON ${String(lesson.id).padStart(2, "0")}`
-        );
-
-        setText(els.title, lesson.title);
-        setText(els.description, lesson.description);
-
-        setText(
-            els.difficulty,
-            String(lesson.difficulty || "").toUpperCase()
-        );
-
-        setText(
-            els.duration,
-            `${lesson.duration} MIN`
-        );
-
-        setText(
-            els.practiceTitle,
-            lesson.title
-        );
-
-        renderGuide();
-    }
-
-    /* =========================================================
-       GUIDE
-       ========================================================= */
-
-    function renderGuide() {
-        if (!els.guideSection || !els.guide) {
-            return;
-        }
-
-        if (
-            !Array.isArray(lesson.guideList) ||
-            lesson.guideList.length === 0
-        ) {
-            els.guideSection.hidden = true;
-            return;
-        }
-
-        els.guideSection.hidden = false;
-
-        const title =
-            lesson.guideTitle || "Build your technique.";
-
-        setText(els.guideTitle, title);
-
-        const image = lesson.guideImage
-            ? `
-                <img
-                    class="guide-image"
-                    src="${escapeHTML(lesson.guideImage)}"
-                    alt="${escapeHTML(lesson.title)} typing tutorial"
-                    loading="lazy"
-                >
-            `
-            : "";
-
-        els.guide.innerHTML = `
-            <div class="guide-grid">
-                <div class="guide-copy">
-                    <h3>${escapeHTML(title)}</h3>
-
-                    <p>
-                        ${escapeHTML(
-                            lesson.guideText ||
-                            "Build correct habits before increasing your typing speed."
-                        )}
-                    </p>
-
-                    <ul class="guide-list">
-                        ${lesson.guideList
-                            .map(
-                                item =>
-                                    `<li>${escapeHTML(item)}</li>`
-                            )
-                            .join("")}
-                    </ul>
-                </div>
-
-                <div class="guide-visual">
-                    ${image}
-                </div>
-            </div>
-        `;
-    }
-
-    /* =========================================================
-       EXERCISES
-       ========================================================= */
-
-    function renderExercises() {
-        if (!Array.isArray(lesson.exercises)) {
-            return;
-        }
-
-        els.tabs.innerHTML = lesson.exercises
-            .map(
-                (_, index) => `
-                    <button
-                        type="button"
-                        class="exercise-tab${index === 0 ? " active" : ""}"
-                        data-index="${index}"
-                        aria-label="Exercise ${index + 1}"
-                    >
-                        Exercise ${String(index + 1).padStart(2, "0")}
-                    </button>
-                `
-            )
-            .join("");
-
-        els.tabs
-            .querySelectorAll(".exercise-tab")
-            .forEach(button => {
-                button.addEventListener("click", () => {
-                    const index = Number(button.dataset.index);
-
-                    if (
-                        Number.isInteger(index) &&
-                        index <= exerciseIndex
-                    ) {
-                        loadExercise(index);
-                    }
-                });
-            });
-    }
-
-    /* =========================================================
-       LOAD EXERCISE
-       ========================================================= */
-
-    function loadExercise(index) {
-        if (!lesson.exercises?.[index]) {
-            return;
-        }
-
-        clearTimer();
-
-        exerciseIndex = index;
-        currentText = lesson.exercises[index];
-
-        position = 0;
-        errors = 0;
-        correct = 0;
-
-        startedAt = null;
-        finished = false;
-        completionShown = false;
-
-        els.display.hidden = false;
-
-        if (els.completion) {
-            els.completion.hidden = true;
-        }
-
-        if (els.reset) {
-            els.reset.disabled = false;
-        }
-
-        resetStatus();
-        renderText();
-        updateTabs();
-        updateStats();
-        updateExerciseProgress();
-
-        focusTypingArea();
-    }
-
-    /* =========================================================
-       TYPING TEXT
-       ========================================================= */
-
-    function renderText() {
-        if (!els.display) {
-            return;
-        }
-
-        els.display.innerHTML = [...currentText]
-            .map(
-                (character, index) => `
-                    <span
-                        class="char${index === 0 ? " current" : ""}"
-                        data-index="${index}"
-                    >
-                        ${formatCharacter(character)}
-                    </span>
-                `
-            )
-            .join("");
-
-        setText(
-            els.count,
-            `0 / ${currentText.length}`
-        );
-    }
-
-    /* =========================================================
-       KEYBOARD INPUT
-       ========================================================= */
-
-    function handleKey(event) {
-        if (finished) {
-            return;
-        }
-
-        const key = normalizeEventKey(event);
-
-        if (!key) {
-            return;
-        }
-
-        if (
-            ["Backspace", "Delete", "Tab"].includes(key)
-        ) {
-            event.preventDefault();
-
-            if (
-                key === "Backspace" ||
-                key === "Delete"
-            ) {
-                showMessage(
-                    "Backspace is disabled during lessons."
-                );
-            }
-
-            return;
-        }
-
-        if (key === "Escape") {
-            event.preventDefault();
-            stopTyping();
-            return;
-        }
-
-        if (key === "Enter") {
-            event.preventDefault();
-            processCharacter("\n");
-            return;
-        }
-
-        if (key.length !== 1 && key !== " ") {
-            return;
-        }
-
-        event.preventDefault();
-        processCharacter(key);
-    }
-
-    /* =========================================================
-       PROCESS CHARACTER
-       ========================================================= */
-
-    function processCharacter(key) {
-        if (finished) {
-            return;
-        }
-
-        startTypingIfNeeded();
-
-        const expected = currentText[position];
-
-        if (key === expected) {
-            correct++;
-
-            markCorrect();
-
-            position++;
-
-            if (position >= currentText.length) {
-                finishExercise();
-                return;
-            }
-
-            markCurrent();
-
-            setStatus(
-                "active",
-                "Typing..."
-            );
-        } else {
-            errors++;
-
-            markWrong();
-
-            setStatus(
-                "error",
-                `Expected "${displayKey(expected)}"`
-            );
-
-            pulseTypingArea();
-        }
-
-        updateStats();
-        updateExerciseProgress();
-    }
-
-    /* =========================================================
-       CHARACTER STATES
-       ========================================================= */
-
-    function markCorrect() {
-        const character = getCharacter(position);
-
-        if (!character) {
-            return;
-        }
-
-        character.classList.remove(
-            "current",
-            "wrong"
-        );
-
-        character.classList.add("correct");
-    }
-
-    function markWrong() {
-        const character = getCharacter(position);
-
-        if (!character) {
-            return;
-        }
-
-        character.classList.remove("wrong");
-
-        void character.offsetWidth;
-
-        character.classList.add("wrong");
-
-        setTimeout(() => {
-            if (
-                !finished &&
-                position === Number(character.dataset.index)
-            ) {
-                character.classList.remove("wrong");
-                character.classList.add("current");
-            }
-        }, 260);
-    }
-
-    function markCurrent() {
-        els.display
-            ?.querySelectorAll(".char")
-            .forEach(character => {
-                character.classList.remove("current");
-            });
-
-        const current = getCharacter(position);
-
-        if (current) {
-            current.classList.add("current");
-        }
-    }
-
-    function getCharacter(index) {
-        return els.display?.querySelector(
-            `[data-index="${index}"]`
-        );
-    }
-
-    function markAllComplete() {
-        els.display
-            ?.querySelectorAll(".char")
-            .forEach(character => {
-                character.classList.remove(
-                    "current",
-                    "wrong"
-                );
-
-                character.classList.add("correct");
-            });
-
-        const tab = els.tabs?.querySelector(
-            `[data-index="${exerciseIndex}"]`
-        );
-
-        if (tab) {
-            tab.classList.add("complete");
-        }
-    }
-
-    /* =========================================================
-       STATISTICS
-       ========================================================= */
-
-    function updateStats() {
-        const elapsed = getElapsedSeconds();
-        const typed = correct + errors;
-        const minutes = elapsed / 60;
-
-        const wpm =
-            minutes > 0
-                ? Math.round(
-                      (correct / 5) / minutes
-                  )
-                : 0;
-
-        const accuracy =
-            typed > 0
-                ? Math.round(
-                      (correct / typed) * 100
-                  )
-                : 100;
-
-        setText(
-            els.wpm,
-            String(Math.max(wpm, 0))
-        );
-
-        setText(
-            els.accuracy,
-            `${Math.min(100, accuracy)}%`
-        );
-
-        setText(
-            els.errors,
-            String(errors)
-        );
-
-        setText(
-            els.count,
-            `${Math.min(
-                position,
-                currentText.length
-            )} / ${currentText.length}`
-        );
-    }
-
-    function getElapsedSeconds() {
-        if (!startedAt) {
-            return 0;
-        }
-
-        return Math.max(
-            (Date.now() - startedAt) / 1000,
-            0
-        );
-    }
-
-    /* =========================================================
-       TIMER
-       ========================================================= */
-
-    function startTimer() {
-        clearTimer();
-
-        timerId = window.setInterval(() => {
-            updateStats();
-
-            setText(
-                els.timer,
-                formatTime(
-                    Math.floor(
-                        getElapsedSeconds()
-                    )
-                )
-            );
-        }, 250);
-    }
-
-    function clearTimer() {
-        if (timerId) {
-            clearInterval(timerId);
-            timerId = null;
-        }
-    }
-
-    function startTypingIfNeeded() {
-        if (startedAt) {
-            return;
-        }
-
-        startedAt = Date.now();
-
-        startTimer();
-
-        setStatus(
-            "active",
-            "Typing..."
-        );
-    }
-
-    function stopTyping() {
-        clearTimer();
-
-        if (
-            !finished &&
-            startedAt
-        ) {
-            setStatus(
-                "",
-                "Paused"
-            );
-        }
-    }
-
-    /* =========================================================
-       EXERCISE COMPLETION
-       ========================================================= */
-
-    function finishExercise() {
-        if (finished) {
-            return;
-        }
-
-        finished = true;
-
-        clearTimer();
-
-        const elapsed =
-            Math.max(
-                getElapsedSeconds(),
-                1
-            );
-
-        const wpm =
-            Math.round(
-                (correct / 5) /
-                (elapsed / 60)
-            );
-
-        const accuracy =
-            Math.round(
-                (correct /
-                    Math.max(
-                        correct + errors,
-                        1
-                    )) *
-                100
-            );
-
-        markAllComplete();
-        updateStats();
-
-        setStatus(
-            "active",
-            "Exercise complete ✓"
-        );
-
-        saveExerciseProgress(
-            wpm,
-            accuracy
-        );
-
-        updateExerciseProgress();
-
-        if (
-            exerciseIndex <
-            lesson.exercises.length - 1
-        ) {
-            window.setTimeout(() => {
-                loadExercise(
-                    exerciseIndex + 1
-                );
-            }, 700);
-
-            return;
-        }
-
-        finishLesson(
-            wpm,
-            accuracy
-        );
-    }
-
-    /* =========================================================
-       LESSON COMPLETION
-       ========================================================= */
-
-    function finishLesson(
-        wpm,
-        accuracy
-    ) {
-        if (completionShown) {
-            return;
-        }
-
-        completionShown = true;
-
-        clearTimer();
-
-        setText(
-            els.finalWpm,
-            String(wpm)
-        );
-
-        setText(
-            els.finalAccuracy,
-            `${accuracy}%`
-        );
-
-        setText(
-            els.finalErrors,
-            String(errors)
-        );
-
-        if (els.completionText) {
-            els.completionText.textContent =
-                accuracy >= 97
-                    ? "Excellent control. Your accuracy is strong and your technique is ready for the next level."
-                    : accuracy >= 90
-                        ? "Good work. Your foundation is developing well. Repeat the lesson when you want to make it cleaner."
-                        : "Keep practicing. Slow down slightly, focus on accuracy and build consistency before pushing speed.";
-        }
-
-        els.display.hidden = true;
-
-        if (els.completion) {
-            els.completion.hidden = false;
-        }
-
-        saveLessonProgress(
-            wpm,
-            accuracy
-        );
-
-        updateExerciseProgress();
-
-        window.setTimeout(() => {
-            els.completion?.scrollIntoView({
-                behavior: "smooth",
-                block: "center"
-            });
-        }, 80);
-    }
-
-    /* =========================================================
-       PROGRESS
-       ========================================================= */
-
-    function updateExerciseProgress() {
-        const total =
-            lesson.exercises.length;
-
-        const completed =
-            finished
-                ? exerciseIndex + 1
-                : exerciseIndex;
-
-        const percentage =
-            total
-                ? Math.min(
-                      (completed / total) * 100,
-                      100
-                  )
-                : 0;
-
-        setText(
-            els.exerciseProgress,
-            `${completed} / ${total}`
-        );
-
-        if (els.progress) {
-            els.progress.style.width =
-                `${percentage}%`;
-        }
-    }
-
-    function updateTabs() {
-        els.tabs
-            ?.querySelectorAll(".exercise-tab")
-            .forEach((tab, index) => {
-                tab.classList.toggle(
-                    "active",
-                    index === exerciseIndex
-                );
-
-                tab.disabled =
-                    index > exerciseIndex;
-            });
-    }
-
-    /* =========================================================
-       LOCAL STORAGE
-       ========================================================= */
-
-    function readProgress() {
-        try {
-            const stored =
-                localStorage.getItem(STORAGE_KEY);
-
-            if (!stored) {
-                return {};
-            }
-
-            const data = JSON.parse(stored);
-
-            return data &&
-                typeof data === "object" &&
-                !Array.isArray(data)
-                ? data
-                : {};
-        } catch {
-            return {};
-        }
-    }
-
-    function saveProgress(progress) {
-        try {
-            localStorage.setItem(
-                STORAGE_KEY,
-                JSON.stringify(progress)
-            );
-        } catch {
-            console.warn(
-                "VelType: unable to save lesson progress."
-            );
-        }
-    }
-
-    function saveExerciseProgress(
-        wpm,
-        accuracy
-    ) {
-        const progress = readProgress();
-
-        const existing =
-            progress[lesson.id] || {};
-
-        const total =
-            lesson.exercises.length;
-
-        const completedExercises =
-            Math.max(
-                existing.completedExercises || 0,
-                exerciseIndex + 1
-            );
-
-        progress[lesson.id] = {
-            ...existing,
-
-            lessonId: lesson.id,
-            title: lesson.title,
-            level: lesson.level,
-
-            totalExercises: total,
-
-            completedExercises:
-                Math.min(
-                    completedExercises,
-                    total
-                ),
-
-            completed:
-                completedExercises >= total,
-
-            wpm: Math.max(
-                0,
-                Number(wpm) || 0
-            ),
-
-            accuracy: Math.min(
-                100,
-                Math.max(
-                    0,
-                    Number(accuracy) || 0
-                )
-            ),
-
-            errors: Math.max(
-                0,
-                Number(errors) || 0
-            ),
-
-            updatedAt:
-                new Date().toISOString()
-        };
-
-        saveProgress(progress);
-    }
-
-    function saveLessonProgress(
-        wpm,
-        accuracy
-    ) {
-        const progress = readProgress();
-
-        progress[lesson.id] = {
-            ...(progress[lesson.id] || {}),
-
-            lessonId: lesson.id,
-            title: lesson.title,
-            level: lesson.level,
-
-            totalExercises:
-                lesson.exercises.length,
-
-            completedExercises:
-                lesson.exercises.length,
-
-            completed: true,
-
-            wpm: Math.max(
-                0,
-                Number(wpm) || 0
-            ),
-
-            accuracy: Math.min(
-                100,
-                Math.max(
-                    0,
-                    Number(accuracy) || 0
-                )
-            ),
-
-            errors: Math.max(
-                0,
-                Number(errors) || 0
-            ),
-
-            completedAt:
-                new Date().toISOString(),
-
-            updatedAt:
-                new Date().toISOString()
-        };
-
-        saveProgress(progress);
-    }
-
-    /* =========================================================
-       NAVIGATION
-       ========================================================= */
-
-    function setupNavigation() {
-        const previous =
-            lessons.find(
-                item =>
-                    item.id ===
-                    lesson.id - 1
-            );
-
-        const next =
-            lessons.find(
-                item =>
-                    item.id ===
-                    lesson.id + 1
-            );
-
-        if (previous) {
-            const url =
-                `lesson.html?level=${encodeURIComponent(
-                    previous.level
-                )}&lesson=${previous.id}`;
-
-            setLink(
-                els.previous,
-                url
-            );
-
-            setText(
-                els.previousTitle,
-                previous.title
-            );
-        } else {
-            setLink(
-                els.previous,
-                "learn.html"
-            );
-
-            setText(
-                els.previousTitle,
-                "Learning path"
-            );
-        }
-
-        if (next) {
-            const url =
-                `lesson.html?level=${encodeURIComponent(
-                    next.level
-                )}&lesson=${next.id}`;
-
-            setLink(
-                els.next,
-                url
-            );
-
-            setLink(
-                els.nextBottom,
-                url
-            );
-
-            setText(
-                els.nextTitle,
-                next.title
-            );
-        } else {
-            setLink(
-                els.next,
-                "learn.html"
-            );
-
-            setLink(
-                els.nextBottom,
-                "learn.html"
-            );
-
-            setText(
-                els.nextTitle,
-                "Finish learning"
-            );
-        }
-    }
-
-    /* =========================================================
-       EVENTS
-       ========================================================= */
-
-    function setupEvents() {
-        els.display?.addEventListener(
-            "keydown",
-            handleKey
-        );
-
-        els.display?.addEventListener(
-            "click",
-            focusTypingArea
-        );
-
-        els.reset?.addEventListener(
-            "click",
-            () => {
-                loadExercise(
-                    exerciseIndex
-                );
-            }
-        );
-
-        els.retry?.addEventListener(
-            "click",
-            () => {
-                loadExercise(0);
-
-                window.setTimeout(() => {
-                    document
-                        .querySelector(".practice-card")
-                        ?.scrollIntoView({
-                            behavior: "smooth",
-                            block: "start"
-                        });
-                }, 50);
-            }
-        );
-
-        document.addEventListener(
-            "keydown",
-            event => {
-                if (event.key === "Escape") {
-                    stopTyping();
-                }
-            }
-        );
-    }
-
-    /* =========================================================
-       UI HELPERS
-       ========================================================= */
-
-    function focusTypingArea() {
-        if (!finished) {
-            els.display?.focus();
-        }
-    }
-
-    function resetStatus() {
-        setStatus(
-            "",
-            "Waiting for input"
-        );
-
-        setText(
-            els.timer,
-            "00:00"
-        );
-    }
-
-    function setStatus(
-        type,
-        message
-    ) {
-        if (els.status) {
-            els.status.className =
-                `practice-status ${type}`.trim();
-        }
-
-        setText(
-            els.message,
-            message
-        );
-    }
-
-    function showMessage(message) {
-        setText(
-            els.message,
-            message
-        );
-    }
-
-    function pulseTypingArea() {
-        if (!els.display) {
-            return;
-        }
-
-        els.display.classList.remove(
-            "typing-error-pulse"
-        );
-
-        void els.display.offsetWidth;
-
-        els.display.classList.add(
-            "typing-error-pulse"
-        );
-    }
-
-    /* =========================================================
-       FORMATTERS
-       ========================================================= */
-
-    function normalizeEventKey(event) {
-        return event.key === "Spacebar"
-            ? " "
-            : event.key;
-    }
-
-    function displayKey(key) {
-        if (key === " ") {
-            return "SPACE";
-        }
-
-        if (key === "\n") {
-            return "ENTER";
-        }
-
-        return key;
-    }
-
-    function formatCharacter(character) {
-        if (character === " ") {
-            return "&nbsp;";
-        }
-
-        if (character === "\n") {
-            return "↵";
-        }
-
-        return escapeHTML(character);
-    }
-
-    function escapeHTML(value) {
-        return String(value)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
-    }
-
-    function formatTime(seconds) {
-        const minutes =
-            Math.floor(seconds / 60);
-
-        const secs =
-            seconds % 60;
-
-        return `${String(minutes).padStart(2, "0")}:${String(
-            secs
-        ).padStart(2, "0")}`;
-    }
-
-    function setText(element, value) {
-        if (element) {
-            element.textContent = value;
-        }
-    }
-
-    function setLink(element, href) {
-        if (element) {
-            element.href = href;
-        }
-    }
-
-    /* =========================================================
-       START
-       ========================================================= */
-
-    init();
-
+    VT.save(KEY, saved);
+    if (!last) return void (nextUp = setTimeout(load, 700, index + 1));
+
+    set("finalWpm", final.wpm); set("finalAccuracy", final.accuracy + "%"); set("finalErrors", sum("errors"));
+    set("completionText", final.accuracy >= 97 ? "Excellent control. Your accuracy is strong and your technique is ready for the next level."
+      : final.accuracy >= 90 ? "Good work. Your foundation is developing well. Repeat the lesson when you want to make it cleaner."
+      : "Keep practicing. Slow down slightly, focus on accuracy and build consistency before pushing speed.");
+    display.hidden = true; $("completionCard").hidden = false;
+    setTimeout(() => $("completionCard").scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+  }
+
+  // page content
+  set("lessonLevel", lesson.level); set("lessonNumber", `LESSON ${pad(lesson.id)}`);
+  set("lessonTitle", lesson.title); set("practiceTitle", lesson.title); set("lessonDescription", lesson.description);
+  set("lessonDifficulty", lesson.difficulty.toUpperCase()); set("lessonDuration", `${lesson.duration} MIN`);
+  set("guideTitle", lesson.guideTitle);
+  $("guideContent").innerHTML = `<div class="guide-grid"><div class="guide-copy"><h3>${esc(lesson.guideTitle)}</h3>
+    <p>${esc(lesson.guideText)}</p><ul class="guide-list">${lesson.guideList.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    <div class="guide-visual"></div></div>`;
+  tabs.innerHTML = lesson.exercises.map((_, i) =>
+    `<button type="button" class="exercise-tab" aria-label="Exercise ${i + 1}">Exercise ${pad(i + 1)}</button>`).join(" ");
+  [...tabs.children].forEach((t, i) => t.onclick = () => load(i));
+
+  const link = (id, l) => { $(id).href = l ? `lesson.html?lesson=${l.id}` : "learn.html"; };
+  const prev = lessons.find(l => l.id === lesson.id - 1), next = lessons.find(l => l.id === lesson.id + 1);
+  link("previousLesson", prev); link("nextLesson", next); link("nextLessonBottom", next);
+  set("previousTitle", prev?.title || "Learning path"); set("nextTitle", next?.title || "Finish learning");
+
+  // input: key events on computers, input events on phone keyboards
+  Object.assign(keys, { autocapitalize: "off", autocomplete: "off", spellcheck: false, ariaLabel: "Typing input" });
+  keys.setAttribute("autocorrect", "off");
+  keys.style.cssText = "position:absolute;opacity:0;width:1px;height:1px;font-size:16px";
+  display.before(keys);
+  const onKey = e => {
+    if (e.isComposing || ((e.ctrlKey || e.metaKey) && !e.altKey)) return;
+    if (["Backspace", "Delete"].includes(e.key)) { e.preventDefault(); set("practiceMessage", "Backspace is disabled during lessons."); }
+    else if (e.key === "Enter" || e.key.length === 1) { e.preventDefault(); type(e.key === "Enter" ? "\n" : e.key); }
+  };
+  keys.onkeydown = display.onkeydown = onKey;
+  keys.oninput = e => { if (!e.isComposing) { [...keys.value].forEach(type); keys.value = ""; } };
+  keys.onpaste = keys.ondrop = e => e.preventDefault();
+  display.onclick = focus;
+  addEventListener("keydown", e => { if (e.key === "Escape" && stop() && !done) status("", "Paused"); });
+  $("resetExercise").onclick = () => load(index);
+  $("retryLesson").onclick = () => { load(0); document.querySelector(".practice-card").scrollIntoView({ behavior: "smooth" }); };
+  load(0);
 })();
